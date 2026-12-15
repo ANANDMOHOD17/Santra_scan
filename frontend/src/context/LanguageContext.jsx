@@ -8,23 +8,35 @@ const translations = { en, hi, mr };
 const LanguageContext = createContext();
 
 export const LanguageProvider = ({ children }) => {
-  const [lang, setLang] = useState(() => {
-    return localStorage.getItem('santrascan_lang') || 'mr';
+  const [lang, setLangState] = useState(() => {
+    const saved = localStorage.getItem('santrascan_lang');
+    return translations[saved] ? saved : 'mr';
+  });
+
+  const [hasChosenLanguage, setHasChosenLanguage] = useState(() => {
+    return localStorage.getItem('santrascan_lang_chosen') === 'true';
   });
 
   useEffect(() => {
     localStorage.setItem('santrascan_lang', lang);
+    document.documentElement.lang = lang;
   }, [lang]);
+
+  const setLang = (nextLang) => {
+    if (!translations[nextLang]) return;
+    setLangState(nextLang);
+    setHasChosenLanguage(true);
+    localStorage.setItem('santrascan_lang_chosen', 'true');
+  };
 
   // Nested translation helper: t('scan.title')
   const t = (path) => {
     const keys = path.split('.');
     let current = translations[lang] || translations.en;
     for (const key of keys) {
-      if (current[key] !== undefined) {
+      if (current && current[key] !== undefined) {
         current = current[key];
       } else {
-        // Fallback to English if key missing
         let fallback = translations.en;
         for (const fbKey of keys) {
           if (fallback && fallback[fbKey] !== undefined) {
@@ -39,13 +51,12 @@ export const LanguageProvider = ({ children }) => {
     return current;
   };
 
-  // Text-to-speech helper (FR20 Web Speech API)
-  const speakText = (text) => {
+  // Text-to-speech helper (Web Speech API) with rate & state controls
+  const speakText = (text, { rate = 0.95, onEnd } = {}) => {
     if (!('speechSynthesis' in window)) {
-      alert("Text-to-speech is not supported in this browser.");
-      return;
+      return false;
     }
-    window.speechSynthesis.cancel(); // Stop any active speech
+    window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
     if (lang === 'mr') {
@@ -55,12 +66,32 @@ export const LanguageProvider = ({ children }) => {
     } else {
       utterance.lang = 'en-IN';
     }
-    utterance.rate = 0.95; // Gentle, clear speed for farmers
+    utterance.rate = rate;
+    if (onEnd) {
+      utterance.onend = onEnd;
+      utterance.onerror = onEnd;
+    }
     window.speechSynthesis.speak(utterance);
+    return true;
+  };
+
+  const stopSpeech = () => {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
   };
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t, speakText }}>
+    <LanguageContext.Provider
+      value={{
+        lang,
+        setLang,
+        hasChosenLanguage,
+        t,
+        speakText,
+        stopSpeech,
+      }}
+    >
       {children}
     </LanguageContext.Provider>
   );

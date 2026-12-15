@@ -58,10 +58,10 @@ export default function BottomNav() {
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `relative flex flex-col items-center justify-center py-1 px-2.5 rounded-2xl transition-all ${
+                `relative min-w-[48px] min-h-[48px] flex flex-col items-center justify-center py-1 px-2.5 rounded-2xl transition-colors ${
                   isActive
-                    ? 'text-orange-deep font-bold bg-white/70 shadow-sm'
-                    : 'text-ink/75 hover:text-ink hover:bg-white/40'
+                    ? 'text-orange-deep font-bold bg-surface shadow-sm'
+                    : 'text-ink/80 hover:text-ink hover:bg-surface/60'
                 }`
               }
             >

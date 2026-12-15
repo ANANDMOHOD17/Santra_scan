@@ -13,7 +13,43 @@
     "analytics": "Analytics",
     "settings": "Settings",
     "login": "Login",
-    "logout": "Logout"
+    "logout": "Logout",
+    "hide_banner": "Hide Banner"
+  },
+
+  "theme": {
+    "label": "Display theme",
+    "light": "Light",
+    "dark": "Dark",
+    "sunlight": "Sunlight"
+  },
+
+  "language_chooser": {
+    "title": "Choose Your Preferred Language",
+    "subtitle": "Select Marathi, Hindi, or English. You can switch anytime from the top bar."
+  },
+
+  "hero": {
+    "badge": "Nagpur RISE • Vidarbha Citrus Nursery Shield",
+    "title": "Smart Orange Sapling Quality Assessment",
+    "tagline": "Simple technology. Better farming decisions.",
+    "intro": "Check Nagpur Mandarin sapling foliage, graft union integrity, and nursery vigour before orchard planting, backed by trilingual ICAR-CCRI guidance.",
+    "start_scanning": "Start Scanning",
+    "explore_guide": "Explore Orange Guide",
+    "disclaimer": "Screening Aid Notice: SantraScan provides visual screening and educational guidance. Confirm suspected diseases with an agricultural officer or plant pathology lab.",
+    "trust_title": "Built for Vidarbha Nurseries & Farmers",
+    "trust_1": "ICAR-CCRI & Dr. PDKV Akola aligned citrus guidelines",
+    "trust_2": "25 trilingual guides (Marathi, Hindi, English)",
+    "trust_3": "4-angle photo quality gate before screening",
+    "how_title": "How SantraScan Works",
+    "step1_title": "1. 4-Angle Capture",
+    "step1_desc": "Photograph whole sapling, leaf close-up, graft union, and shoot.",
+    "step2_title": "2. Photo Quality Gate",
+    "step2_desc": "Automatic blur, brightness, and subject framing check.",
+    "step3_title": "3. Visual Screening",
+    "step3_desc": "Color/spot analysis & backend AI screening when connected.",
+    "step4_title": "4. Advisory & Passport",
+    "step4_desc": "Receive trilingual care steps, expert review, or QR traceability."
   },
 
   "intro": {

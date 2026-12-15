@@ -1,25 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import { HashRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
-import { LanguageProvider } from './context/LanguageContext';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { RealtimeProvider, useRealtime } from './context/RealtimeContext';
+import { ThemeProvider } from './context/ThemeContext';
+import ErrorBoundary from './components/ui/ErrorBoundary';
 
-// Components
 import Navbar from './components/Navbar';
 import BottomNav from './components/BottomNav';
 import LoadingIntro from './components/LoadingIntro';
+import FirstVisitLanguageModal from './components/FirstVisitLanguageModal';
 
-// Pages
-import Dashboard from './pages/Dashboard';
-import ScanPage from './pages/ScanPage';
-import ResultPage from './pages/ResultPage';
-import PassportPage from './pages/PassportPage';
-import HistoryPage from './pages/HistoryPage';
-import ReviewerQueuePage from './pages/ReviewerQueuePage';
-import OrangeBookPage from './pages/OrangeBookPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import SettingsPage from './pages/SettingsPage';
-import LoginPage from './pages/LoginPage';
+// Route-level code splitting for faster 3G/4G loading
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ScanPage = lazy(() => import('./pages/ScanPage'));
+const ResultPage = lazy(() => import('./pages/ResultPage'));
+const PassportPage = lazy(() => import('./pages/PassportPage'));
+const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const ReviewerQueuePage = lazy(() => import('./pages/ReviewerQueuePage'));
+const OrangeBookPage = lazy(() => import('./pages/OrangeBookPage'));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+
+function RouteLoader() {
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-12 space-y-4" aria-busy="true">
+      <div className="h-8 w-48 bg-chalk rounded-xl animate-pulse" />
+      <div className="h-44 w-full bg-chalk rounded-3xl animate-pulse" />
+    </div>
+  );
+}
 
 function RealtimeToastBanner() {
   const { toastEvent, dismissToast } = useRealtime();
@@ -29,18 +40,28 @@ function RealtimeToastBanner() {
   const isQuestionable = toastEvent.verdict === 'questionable' || toastEvent.verdict === 'warning_signs';
 
   return (
-    <div className="fixed top-20 right-4 z-50 animate-in fade-in slide-in-from-top-4 max-w-sm w-full p-1 pointer-events-auto">
-      <div className="bg-white/95 backdrop-blur-md rounded-2xl p-3 shadow-paper-lg border border-ink/15 flex items-start space-x-3 text-xs">
-        <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold flex-shrink-0 ${
-          isSuitable ? 'bg-leaf/20 text-leaf' : isQuestionable ? 'bg-orange/20 text-orange-deep' : 'bg-verdict-reject/20 text-verdict-reject'
-        }`}>
+    <div
+      className="fixed top-20 right-4 z-50 max-w-sm w-full p-1 pointer-events-auto"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="bg-surface rounded-2xl p-3 shadow-paper-lg border border-ink/15 flex items-start space-x-3 text-xs">
+        <div
+          className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold flex-shrink-0 ${
+            isSuitable
+              ? 'bg-verdict-goodBg text-verdict-good'
+              : isQuestionable
+              ? 'bg-verdict-checkBg text-verdict-check'
+              : 'bg-verdict-rejectBg text-verdict-reject'
+          }`}
+        >
           {isSuitable ? '✓' : isQuestionable ? '?' : '✕'}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center space-x-1.5 mb-0.5">
-            <span className="w-2 h-2 rounded-full bg-leaf animate-ping" />
+            <span className="w-2 h-2 rounded-full bg-leaf" />
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
-              Live Intake Stream
+              Demo Telemetry Event
             </span>
           </div>
           <div className="font-bold text-ink truncate">
@@ -51,8 +72,10 @@ function RealtimeToastBanner() {
           </div>
         </div>
         <button
+          type="button"
           onClick={dismissToast}
-          className="text-muted hover:text-ink text-sm px-1 font-bold"
+          aria-label="Dismiss notification"
+          className="min-w-[36px] min-h-[36px] text-muted hover:text-ink text-base font-bold flex items-center justify-center rounded-lg"
         >
           ×
         </button>
@@ -63,10 +86,10 @@ function RealtimeToastBanner() {
 
 function MainAppShell() {
   const { isAuthenticated } = useAuth();
+  const { hasChosenLanguage } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
 
-  // FR1: Loading intro shown once per session (3-4 seconds)
   const [showIntro, setShowIntro] = useState(() => {
     return !sessionStorage.getItem('santrascan_intro_seen');
   });
@@ -76,55 +99,66 @@ function MainAppShell() {
     setShowIntro(false);
   };
 
-  // If loading intro is still running, show intro first
   if (showIntro) {
     return <LoadingIntro onComplete={handleIntroComplete} />;
   }
 
-  // Public exception: allow viewing public Plant Passports without mandatory login
-  const isPublicPassportView = location.pathname.startsWith('/passport/');
-
-  // If not logged in and not viewing a public passport, present Login & Create Account screen first
-  if (!isAuthenticated && !isPublicPassportView) {
-    return <LoginPage onLoginSuccess={() => {}} />;
-  }
+  const isPublicPassportView =
+    location.pathname.startsWith('/passport/') || location.pathname.startsWith('/verify/');
 
   return (
-    <div className="min-h-screen bg-paper flex flex-col selection:bg-orange/20 selection:text-ink">
-      <Navbar />
-      <RealtimeToastBanner />
+    <div className="min-h-screen bg-paper text-ink flex flex-col selection:bg-orange/20 selection:text-ink">
+      <FirstVisitLanguageModal isOpen={!hasChosenLanguage && !isPublicPassportView} />
 
-      <main className="flex-1">
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/scan" element={<ScanPage />} />
-          <Route path="/scans/:id" element={<ResultPage />} />
-          <Route path="/passport/:passport_uid" element={<PassportPage />} />
-          <Route path="/history" element={<HistoryPage />} />
-          <Route path="/reviews" element={<ReviewerQueuePage />} />
-          <Route path="/orange-book" element={<OrangeBookPage />} />
-          <Route path="/analytics" element={<AnalyticsPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/login" element={<LoginPage onLoginSuccess={() => navigate('/')} />} />
-          <Route path="*" element={<Dashboard />} />
-        </Routes>
-      </main>
+      {!isAuthenticated && !isPublicPassportView ? (
+        <Suspense fallback={<RouteLoader />}>
+          <LoginPage onLoginSuccess={() => {}} />
+        </Suspense>
+      ) : (
+        <>
+          <Navbar />
+          <RealtimeToastBanner />
 
-      <BottomNav />
+          <main className="flex-1">
+            <Suspense fallback={<RouteLoader />}>
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/scan" element={<ScanPage />} />
+                <Route path="/scans/:id" element={<ResultPage />} />
+                <Route path="/passport/:passport_uid" element={<PassportPage />} />
+                <Route path="/verify/:passport_uid" element={<PassportPage />} />
+                <Route path="/history" element={<HistoryPage />} />
+                <Route path="/reviews" element={<ReviewerQueuePage />} />
+                <Route path="/orange-book" element={<OrangeBookPage />} />
+                <Route path="/analytics" element={<AnalyticsPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/login" element={<LoginPage onLoginSuccess={() => navigate('/')} />} />
+                <Route path="*" element={<Dashboard />} />
+              </Routes>
+            </Suspense>
+          </main>
+
+          <BottomNav />
+        </>
+      )}
     </div>
   );
 }
 
 export default function App() {
   return (
-    <AuthProvider>
-      <RealtimeProvider>
-        <LanguageProvider>
-          <Router>
-            <MainAppShell />
-          </Router>
-        </LanguageProvider>
-      </RealtimeProvider>
-    </AuthProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AuthProvider>
+          <RealtimeProvider>
+            <LanguageProvider>
+              <Router>
+                <MainAppShell />
+              </Router>
+            </LanguageProvider>
+          </RealtimeProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }

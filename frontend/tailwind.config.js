@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -7,28 +8,29 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: "#FBF7EE",
-        chalk: "#EFE8D8",
-        ink: "#1D2A1F",
-        muted: "#5D6B5F",
+        paper: "rgb(var(--color-paper) / <alpha-value>)",
+        surface: "rgb(var(--color-surface) / <alpha-value>)",
+        chalk: "rgb(var(--color-chalk) / <alpha-value>)",
+        ink: "rgb(var(--color-ink) / <alpha-value>)",
+        muted: "rgb(var(--color-muted) / <alpha-value>)",
         soil: "#6B4A2F",
         orange: {
-          DEFAULT: "#F08A00",
-          deep: "#D96F00",
-          mango: "#FFC15C",
+          DEFAULT: "#F97316",
+          deep: "#EA580C",
+          mango: "#FDBA74",
         },
         leaf: {
-          DEFAULT: "#1F7A3D",
-          fresh: "#3FBF6B",
-          forest: "#0F3D22",
+          DEFAULT: "#14532D",
+          fresh: "#22C55E",
+          forest: "#0B331B",
         },
         verdict: {
-          good: "#1F7A3D",
-          goodBg: "#E4F4E8",
-          check: "#A86A00",
-          checkBg: "#FFF1D6",
-          reject: "#B3261E",
-          rejectBg: "#FDE6E4",
+          good: "#14532D",
+          goodBg: "#E6F4EA",
+          check: "#B45309",
+          checkBg: "#FEF3C7",
+          reject: "#B91C1C",
+          rejectBg: "#FEE2E2",
         }
       },
       fontFamily: {
@@ -37,9 +39,9 @@ export default {
         handwriting: ["'Kalam'", "cursive"],
       },
       boxShadow: {
-        'paper': '0 2px 12px -2px rgba(29, 42, 31, 0.08), 0 1px 3px rgba(29, 42, 31, 0.04)',
-        'paper-lg': '0 8px 24px -4px rgba(29, 42, 31, 0.12), 0 2px 6px rgba(29, 42, 31, 0.06)',
-        'glass': '0 8px 32px 0 rgba(29, 42, 31, 0.15)',
+        'paper': '0 2px 10px -2px rgba(20, 83, 45, 0.08), 0 1px 3px rgba(31, 41, 55, 0.05)',
+        'paper-lg': '0 8px 24px -4px rgba(20, 83, 45, 0.12), 0 2px 6px rgba(31, 41, 55, 0.06)',
+        'glass': '0 8px 32px 0 rgba(20, 83, 45, 0.14)',
       }
     },
   },

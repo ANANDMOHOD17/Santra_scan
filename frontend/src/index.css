@@ -2,48 +2,99 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+html.theme-light {
   color-scheme: light;
+  --color-paper: 248 250 245;     /* #F8FAF5 */
+  --color-surface: 255 255 255;   /* #FFFFFF */
+  --color-chalk: 238 242 232;     /* #EEF2E8 */
+  --color-ink: 31 41 55;          /* #1F2937 */
+  --color-muted: 75 85 99;        /* #4B5563 */
+  --card-border: rgba(20, 83, 45, 0.12);
+  --glass-bg: rgba(255, 255, 255, 0.9);
+}
+
+html.theme-dark {
+  color-scheme: dark;
+  --color-paper: 15 23 18;        /* #0F1712 */
+  --color-surface: 24 36 28;      /* #18241C */
+  --color-chalk: 32 48 37;        /* #203025 */
+  --color-ink: 243 246 241;       /* #F3F6F1 */
+  --color-muted: 163 177 166;     /* #A3B1A6 */
+  --card-border: rgba(163, 177, 166, 0.22);
+  --glass-bg: rgba(24, 36, 28, 0.92);
+}
+
+html.theme-sunlight {
+  color-scheme: light;
+  --color-paper: 255 255 255;     /* #FFFFFF */
+  --color-surface: 255 255 255;   /* #FFFFFF */
+  --color-chalk: 243 244 246;     /* #F3F4F6 */
+  --color-ink: 0 0 0;             /* #000000 */
+  --color-muted: 31 41 55;        /* #1F2937 */
+  --card-border: rgba(0, 0, 0, 0.45);
+  --glass-bg: rgba(255, 255, 255, 0.98);
 }
 
 body {
-  background-color: #FBF7EE;
-  color: #1D2A1F;
+  background-color: rgb(var(--color-paper));
+  color: rgb(var(--color-ink));
   font-family: 'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
   margin: 0;
   padding: 0;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Liquid glass effects as requested for bottom nav, verdict card, camera overlay */
 .liquid-glass {
-  background: rgba(251, 247, 238, 0.78);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(217, 111, 0, 0.12);
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--card-border);
 }
 
 .liquid-glass-dark {
-  background: rgba(29, 42, 31, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(20, 83, 45, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .paper-card {
-  background: #FFFFFF;
-  border: 1px solid rgba(29, 42, 31, 0.08);
+  background: rgb(var(--color-surface));
+  border: 1px solid var(--card-border);
   border-radius: 1rem;
-  box-shadow: 0 3px 12px -2px rgba(29, 42, 31, 0.05);
+  box-shadow: 0 2px 10px -2px rgba(20, 83, 45, 0.06);
 }
 
-.paper-tag {
-  background: #EFE8D8;
-  border: 1px solid rgba(107, 74, 47, 0.15);
-  font-family: 'Kalam', cursive;
+html.theme-sunlight .paper-card {
+  border-width: 2px;
+  box-shadow: none;
 }
 
-/* Pulse animation for live analysis radar */
+html.theme-dark .paper-card .bg-white,
+html.theme-dark .bg-white\/95,
+html.theme-dark .bg-white\/90,
+html.theme-dark .bg-white\/80,
+html.theme-dark .bg-white\/70 {
+  background-color: rgb(var(--color-surface));
+}
+
+/* Visible keyboard focus ring (WCAG 2.2 AA) */
+:focus-visible {
+  outline: 3px solid #F97316;
+  outline-offset: 2px;
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @keyframes radar-sweep {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
@@ -53,17 +104,17 @@ body {
   animation: radar-sweep 2.5s linear infinite;
 }
 
-/* Print styling for QR Plant Passport */
 @media print {
   body {
     background: #FFFFFF !important;
+    color: #000000 !important;
   }
   .no-print {
     display: none !important;
   }
   .passport-print-box {
     box-shadow: none !important;
-    border: 2px solid #1D2A1F !important;
+    border: 2px solid #14532D !important;
     margin: 0 !important;
     max-width: 100% !important;
   }
