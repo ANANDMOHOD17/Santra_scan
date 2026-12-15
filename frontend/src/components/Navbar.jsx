@@ -4,10 +4,8 @@ import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import LanguageSwitcher from './LanguageSwitcher';
 import { 
-  Wifi, 
   WifiOff, 
   UserCheck, 
-  Settings, 
   ChevronDown,
   Activity,
   Sparkles,
@@ -110,8 +108,8 @@ export default function Navbar() {
                     {roles.map((r) => (
                       <button
                         key={r.role}
-                        onClick={() => {
-                          quickSwitchRole(r.role);
+                        onClick={async () => {
+                          await quickSwitchRole(r.role);
                           setShowRoleMenu(false);
                         }}
                         className={`w-full text-left px-3 py-2 rounded-xl text-xs flex flex-col transition-all ${

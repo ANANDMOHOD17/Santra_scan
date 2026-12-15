@@ -15,12 +15,12 @@ const MOCK_NURSERIES = [
 const MOCK_VARIETIES = ["Nagpur Mandarin (Santra)", "Mosambi (Sweet Orange)", "Acid Lime (Kagzi Nimboo)"];
 
 export const RealtimeProvider = ({ children }) => {
-  const { demoMode, user } = useAuth();
+  const { demoMode } = useAuth();
 
   const [realtimeScans, setRealtimeScans] = useState([]);
   const [latestEvent, setLatestEvent] = useState(null);
   const [toastEvent, setToastEvent] = useState(null);
-  const [autoStream, setAutoStream] = useState(true);
+  const [autoStream, setAutoStream] = useState(false);
   const [liveStats, setLiveStats] = useState({
     totalDelta: 0,
     suitableDelta: 0,
@@ -31,74 +31,56 @@ export const RealtimeProvider = ({ children }) => {
   const streamIntervalRef = useRef(null);
   const isGeneratingRef = useRef(false);
 
-  // Generate a live scan either through API or offline local fallback
-  const triggerLiveScan = async () => {
+  // Generate a client-side simulated nursery telemetry scan
+  const triggerLiveScan = () => {
     if (isGeneratingRef.current) return;
     isGeneratingRef.current = true;
 
     try {
-      let scanData = null;
+      const nursery = MOCK_NURSERIES[Math.floor(Math.random() * MOCK_NURSERIES.length)];
+      const roll = Math.random();
+      let verdict = 'suitable';
+      let condition = 'Healthy Vigour (निरोगी)';
+      let confidence = (92.5 + Math.random() * 6).toFixed(1);
 
-      try {
-        const res = await fetch('/api/analytics/simulate-realtime-scan', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' }
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.scan) scanData = json.scan;
-        }
-      } catch (err) {
-        // Fallback to local simulation if server is offline
+      if (roll < 0.70) {
+        verdict = 'suitable';
+        condition = 'Healthy Vigour (निरोगी)';
+      } else if (roll < 0.88) {
+        verdict = 'questionable';
+        const qList = [
+          'Zinc Deficiency (जस्त कमतरता)',
+          'Minor Graft Indentation (कलम जोड दोष)',
+          'Leaf Miner Damage (नागअळी प्रादुर्भाव)'
+        ];
+        condition = qList[Math.floor(Math.random() * qList.length)];
+        confidence = (84.0 + Math.random() * 7.5).toFixed(1);
+      } else {
+        verdict = 'reject';
+        const rList = [
+          'Citrus Canker Lesions (संत्रा खैरा)',
+          'Gummosis / Bark Splitting (डिंक्या रोग)',
+          'Rootstock Sprout / Inverted Graft'
+        ];
+        condition = rList[Math.floor(Math.random() * rList.length)];
+        confidence = (88.0 + Math.random() * 8).toFixed(1);
       }
 
-      if (!scanData) {
-        // Authentic client-side synthetic scan
-        const nursery = MOCK_NURSERIES[Math.floor(Math.random() * MOCK_NURSERIES.length)];
-        const roll = Math.random();
-        let verdict = 'suitable';
-        let condition = 'Healthy Vigour (निरोगी)';
-        let confidence = (92.5 + Math.random() * 6).toFixed(1);
+      const dateStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const scanUid = `SCN-LIVE-${Math.floor(1000 + Math.random() * 9000)}`;
 
-        if (roll < 0.70) {
-          verdict = 'suitable';
-          condition = 'Healthy Vigour (निरोगी)';
-        } else if (roll < 0.88) {
-          verdict = 'questionable';
-          const qList = [
-            'Zinc Deficiency (जस्त कमतरता)',
-            'Minor Graft Indentation (कलम जोड दोष)',
-            'Leaf Miner Damage (नागअळी प्रादुर्भाव)'
-          ];
-          condition = qList[Math.floor(Math.random() * qList.length)];
-          confidence = (84.0 + Math.random() * 7.5).toFixed(1);
-        } else {
-          verdict = 'reject';
-          const rList = [
-            'Citrus Canker Lesions (संत्रा खैरा)',
-            'Gummosis / Bark Splitting (डिंक्या रोग)',
-            'Rootstock Sprout / Inverted Graft'
-          ];
-          condition = rList[Math.floor(Math.random() * rList.length)];
-          confidence = (88.0 + Math.random() * 8).toFixed(1);
-        }
-
-        const dateStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        const scanUid = `SCN-LIVE-${Math.floor(1000 + Math.random() * 9000)}`;
-
-        scanData = {
-          id: Date.now(),
-          scan_uid: scanUid,
-          nursery_name: nursery.name,
-          taluka: nursery.taluka,
-          district: nursery.district,
-          variety: MOCK_VARIETIES[Math.floor(Math.random() * MOCK_VARIETIES.length)],
-          verdict,
-          primary_condition: condition,
-          confidence: parseFloat(confidence),
-          created_at: `Just now (${dateStr})`
-        };
-      }
+      const scanData = {
+        id: Date.now(),
+        scan_uid: scanUid,
+        nursery_name: nursery.name,
+        taluka: nursery.taluka,
+        district: nursery.district,
+        variety: MOCK_VARIETIES[Math.floor(Math.random() * MOCK_VARIETIES.length)],
+        verdict,
+        primary_condition: condition,
+        confidence: parseFloat(confidence),
+        created_at: `Just now (${dateStr})`
+      };
 
       // Update state
       setRealtimeScans(prev => [scanData, ...prev.slice(0, 19)]);
@@ -130,18 +112,12 @@ export const RealtimeProvider = ({ children }) => {
       return;
     }
 
-    // Run first scan after 3.5 seconds of login/opening
-    const initialTimer = setTimeout(() => {
-      triggerLiveScan();
-    }, 3500);
-
-    // Then stream a new scan every 8 to 11 seconds
+    // Stream a new scan every 8.5 seconds when user enables Auto-Feed
     streamIntervalRef.current = setInterval(() => {
       triggerLiveScan();
     }, 8500);
 
     return () => {
-      clearTimeout(initialTimer);
       if (streamIntervalRef.current) clearInterval(streamIntervalRef.current);
     };
   }, [demoMode, autoStream]);

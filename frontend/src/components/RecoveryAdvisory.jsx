@@ -3,7 +3,6 @@ import { useLanguage } from '../context/LanguageContext';
 import { 
   ClipboardCheck, 
   ShieldCheck, 
-  AlertCircle, 
   CloudRain, 
   BookOpen, 
   ExternalLink 
@@ -124,7 +123,7 @@ export default function RecoveryAdvisory({ advisory, weather }) {
             {readingSlugs.map((slug) => (
               <Link
                 key={slug}
-                to={`/orange-book`}
+                to={`/orange-book?article=${encodeURIComponent(slug)}`}
                 className="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-white hover:bg-chalk border border-ink/15 rounded-xl text-xs font-semibold text-ink transition-all shadow-sm"
               >
                 <span>Read Guide: {slug.replace(/-/g, ' ')}</span>

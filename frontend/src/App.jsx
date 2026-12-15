@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { HashRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { HashRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { RealtimeProvider, useRealtime } from './context/RealtimeContext';
@@ -64,6 +64,7 @@ function RealtimeToastBanner() {
 function MainAppShell() {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
 
   // FR1: Loading intro shown once per session (3-4 seconds)
   const [showIntro, setShowIntro] = useState(() => {
@@ -104,7 +105,8 @@ function MainAppShell() {
           <Route path="/orange-book" element={<OrangeBookPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/login" element={<LoginPage onLoginSuccess={() => {}} />} />
+          <Route path="/login" element={<LoginPage onLoginSuccess={() => navigate('/')} />} />
+          <Route path="*" element={<Dashboard />} />
         </Routes>
       </main>
 

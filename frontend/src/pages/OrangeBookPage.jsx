@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import TreeAnatomy2D from '../components/TreeAnatomy2D';
 import SeasonalCalendar from '../components/SeasonalCalendar';
@@ -9,26 +10,23 @@ import {
   Search, 
   Sparkles, 
   CheckCircle2, 
-  ExternalLink, 
   X,
   ShieldCheck,
   AlertCircle,
   Clock,
-  Layers,
   Award,
-  ChevronRight,
-  Filter
+  ChevronRight
 } from 'lucide-react';
 
 export default function OrangeBookPage() {
   const { t, lang } = useLanguage();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [articles, setArticles] = useState(ALL_ARTICLES);
-  const [diseases, setDiseases] = useState(DEFAULT_DISEASES);
+  const [diseases] = useState(DEFAULT_DISEASES);
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewTab, setViewTab] = useState('articles'); // 'articles', 'anatomy', 'calendar', 'diseases'
-  const [loading, setLoading] = useState(false);
 
   // Category counts
   const categoryCounts = useMemo(() => {
@@ -39,7 +37,7 @@ export default function OrangeBookPage() {
     return counts;
   }, []);
 
-  const filterFallbackArticles = (cat, search) => {
+  const filterArticles = (cat, search) => {
     let list = ALL_ARTICLES;
     if (cat && cat !== 'all') {
       list = list.filter(a => a.category.toLowerCase() === cat.toLowerCase());
@@ -61,76 +59,28 @@ export default function OrangeBookPage() {
     return list;
   };
 
-  const fetchArticles = () => {
-    setLoading(true);
-    const params = new URLSearchParams();
-    if (selectedCategory !== 'all') params.append('category', selectedCategory);
-    if (searchQuery) params.append('search', searchQuery);
-
-    fetch(`/api/orange-book/articles?${params.toString()}`)
-      .then(r => {
-        if (!r.ok) throw new Error('API unavailable');
-        return r.json();
-      })
-      .then(data => {
-        if (Array.isArray(data) && data.length > 0) {
-          setArticles(data);
-        } else {
-          // Robust client fallback
-          setArticles(filterFallbackArticles(selectedCategory, searchQuery));
-        }
-      })
-      .catch(() => {
-        setArticles(filterFallbackArticles(selectedCategory, searchQuery));
-      })
-      .finally(() => setLoading(false));
-  };
-
-  const fetchDiseases = () => {
-    fetch('/api/orange-book/diseases')
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (Array.isArray(data) && data.length > 0) {
-          setDiseases(data);
-        } else {
-          setDiseases(DEFAULT_DISEASES);
-        }
-      })
-      .catch(() => {
-        setDiseases(DEFAULT_DISEASES);
-      });
-  };
-
   useEffect(() => {
-    fetchArticles();
+    setArticles(filterArticles(selectedCategory, searchQuery));
   }, [selectedCategory, searchQuery]);
 
   useEffect(() => {
-    fetchDiseases();
-  }, []);
+    const slugParam = searchParams.get('article');
+    if (slugParam) {
+      setViewTab('articles');
+      openFullArticle(slugParam);
+    }
+  }, [searchParams]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    fetchArticles();
+    setArticles(filterArticles(selectedCategory, searchQuery));
   };
 
   const openFullArticle = (slug) => {
-    // Try to find in loaded articles or fallback
     const local = ALL_ARTICLES.find(a => a.slug === slug);
     if (local) {
       setSelectedArticle(local);
-      return;
     }
-
-    fetch(`/api/orange-book/articles/${slug}`)
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (data) setSelectedArticle(data);
-        else setSelectedArticle(local);
-      })
-      .catch(() => {
-        if (local) setSelectedArticle(local);
-      });
   };
 
   const categories = [
@@ -416,12 +366,7 @@ export default function OrangeBookPage() {
           </div>
 
           {/* Articles Grid */}
-          {loading ? (
-            <div className="py-16 text-center">
-              <div className="w-8 h-8 rounded-full border-2 border-orange border-t-transparent animate-spin mx-auto mb-2" />
-              <p className="text-xs text-muted">Searching Orange Book...</p>
-            </div>
-          ) : articles.length > 0 ? (
+          {articles.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {articles.map((art) => {
                 const title = lang === 'mr' ? art.title_mr : lang === 'hi' ? art.title_hi : art.title_en;
@@ -490,7 +435,13 @@ export default function OrangeBookPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/75 backdrop-blur-sm">
           <div className="bg-paper rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 shadow-glass border border-ink/15 relative space-y-5 animate-in fade-in zoom-in-95">
             <button
-              onClick={() => setSelectedArticle(null)}
+              onClick={() => {
+                setSelectedArticle(null);
+                if (searchParams.has('article')) {
+                  searchParams.delete('article');
+                  setSearchParams(searchParams, { replace: true });
+                }
+              }}
               className="absolute top-4 right-4 p-2 rounded-full bg-chalk hover:bg-white text-ink active:scale-95 transition-all shadow-sm"
             >
               <X className="w-5 h-5" />

@@ -1,20 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { createDemoScanPreview } from '../lib/demoStore';
 import CameraCapture from '../components/CameraCapture';
 import LiveAnalysisModal from '../components/LiveAnalysisModal';
 import { 
   ScanLine, 
   TreePine, 
-  HelpCircle, 
-  CheckCircle2, 
-  ChevronRight, 
   AlertCircle,
-  Sparkles
+  Sparkles,
+  Info
 } from 'lucide-react';
 
 export default function ScanPage() {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -27,12 +26,8 @@ export default function ScanPage() {
   const [batchCode, setBatchCode] = useState('NGP-2026-B01');
   const [variety, setVariety] = useState('Nagpur Mandarin (Santra)');
   const [rootstock, setRootstock] = useState('Rangpur Lime');
-  const [growthStage, setGrowthStage] = useState('Budded Sapling (10-12 months)');
-  const [soilType, setSoilType] = useState('Sterilized Potting Mix (Sand-Soil-FYM)');
-  const [irrigation, setIrrigation] = useState('Micro-sprinkler / Drip');
+  const [growthStage] = useState('Budded Sapling (10-12 months)');
   const [symptomsObserved, setSymptomsObserved] = useState('');
-  const [recentFertilizer, setRecentFertilizer] = useState('FYM + 19:19:19 fertigation');
-  const [recentPesticide, setRecentPesticide] = useState('Trichoderma viride drench');
 
   // Captured photos from CameraCapture
   const [capturedPhotos, setCapturedPhotos] = useState(null);
@@ -45,10 +40,10 @@ export default function ScanPage() {
     setCapturedPhotos(photos);
   };
 
-  const handleScanSubmit = async (e) => {
+  const handleScanSubmit = (e) => {
     e.preventDefault();
     if (!capturedPhotos?.whole_plant || !capturedPhotos?.leaf_closeup || !capturedPhotos?.graft_joint || !capturedPhotos?.fruit_shoot) {
-      alert("Please capture all 4 required angles before submitting analysis.");
+      setErrorMsg("Please capture or select all 4 required photo views before generating the demo preview.");
       return;
     }
 
@@ -56,56 +51,31 @@ export default function ScanPage() {
     setErrorMsg(null);
 
     try {
-      const formData = new FormData();
-      formData.append('scan_mode', scanMode);
-      formData.append('plant_uid', plantUid);
-      formData.append('batch_code', batchCode);
-      formData.append('variety', variety);
-      formData.append('rootstock', rootstock);
-      formData.append('growth_stage', growthStage);
-      formData.append('soil_type', soilType);
-      formData.append('irrigation_method', irrigation);
-      formData.append('symptoms_observed', symptomsObserved);
-      formData.append('recent_fertilizer', recentFertilizer);
-      formData.append('recent_pesticide', recentPesticide);
-
-      formData.append('whole_plant', capturedPhotos.whole_plant);
-      formData.append('leaf_closeup', capturedPhotos.leaf_closeup);
-      formData.append('graft_joint', capturedPhotos.graft_joint);
-      formData.append('fruit_shoot', capturedPhotos.fruit_shoot);
-
-      // Step 1: Upload (FR6)
-      const uploadResp = await fetch('/api/scans/upload', {
-        method: 'POST',
-        body: formData
+      const demoScan = createDemoScanPreview({
+        scanMode,
+        plantUid,
+        batchCode,
+        variety,
+        rootstock,
+        growthStage,
+        symptomsObserved,
       });
-
-      if (!uploadResp.ok) {
-        throw new Error('Upload failed. Please check network and image formats.');
-      }
-
-      const uploadData = await uploadResp.json();
-      setCurrentScanId(uploadData.scan_id);
+      setCurrentScanId(demoScan.id);
       setShowLiveModal(true);
-
-      // Step 2: Trigger AI Analysis (FR7)
-      const analyzeResp = await fetch(`/api/scans/${uploadData.scan_id}/analyze`, {
-        method: 'POST'
-      });
-
-      if (!analyzeResp.ok) {
-        console.warn("Analyze completed via background pipeline.");
-      }
     } catch (err) {
-      setErrorMsg(err.message || 'Error occurred during scan submission.');
+      setShowLiveModal(false);
+      setErrorMsg(err.message || 'Unable to generate demo scan preview.');
       setIsSubmitting(false);
     }
   };
 
-  const handleAnalysisCompleted = () => {
+  const handleAnalysisCompleted = useCallback(() => {
     setShowLiveModal(false);
-    navigate(`/scans/${currentScanId}`);
-  };
+    setIsSubmitting(false);
+    if (currentScanId) {
+      navigate(`/scans/${currentScanId}`);
+    }
+  }, [currentScanId, navigate]);
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-6 pb-28">
@@ -117,6 +87,14 @@ export default function ScanPage() {
         <p className="text-xs sm:text-sm text-muted">
           Follow the 4-photo guide to assess foliar health, graft alignment, and nursery vigour.
         </p>
+      </div>
+
+      {/* Honest Static Hosting Availability Notice */}
+      <div className="p-3.5 rounded-2xl bg-[#FFF1D6] border border-[#A86A00]/25 text-xs text-[#7A4D00] flex items-start space-x-2.5">
+        <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#A86A00]" />
+        <div>
+          <strong>GitHub Pages Static Demo Mode:</strong> Camera framing and metadata capture run locally in your browser. Server-side OpenCV image processing, Grad-CAM heatmaps, and cloud database uploads are unavailable on static hosting — submitting generates a browser-local demo preview.
+        </div>
       </div>
 
       {/* Mode Switcher Cards (PRD FR4) */}
@@ -274,7 +252,7 @@ export default function ScanPage() {
         </button>
       </form>
 
-      {/* Live SSE Analysis Progress Modal */}
+      {/* Live Demo Progress Modal */}
       {showLiveModal && (
         <LiveAnalysisModal
           scanId={currentScanId}

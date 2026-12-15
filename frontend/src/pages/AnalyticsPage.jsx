@@ -1,48 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { useRealtime } from '../context/RealtimeContext';
+import { getDemoDashboardData } from '../lib/demoStore';
 import { 
   BarChart3, 
   PieChart, 
   TrendingUp, 
-  ShieldCheck, 
   Building2, 
-  HeartHandshake,
-  CheckCircle2,
-  AlertTriangle,
-  XCircle,
   Radio,
   Zap,
   Sparkles,
-  Activity,
-  Clock,
-  ArrowUpRight
+  Activity
 } from 'lucide-react';
 
 export default function AnalyticsPage() {
   const { t } = useLanguage();
   const { realtimeScans, latestEvent, autoStream, toggleAutoStream, triggerLiveScan, liveStats } = useRealtime();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(() => getDemoDashboardData());
 
   useEffect(() => {
-    fetch('/api/analytics/dashboard')
-      .then(r => r.ok ? r.json() : null)
-      .then(res => setData(res))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    setData(getDemoDashboardData());
   }, []);
 
-  if (loading || !data) {
-    return (
-      <div className="max-w-5xl mx-auto px-4 py-16 text-center">
-        <div className="w-8 h-8 rounded-full border-2 border-orange border-t-transparent animate-spin mx-auto mb-2" />
-        <p className="text-xs text-muted">Calculating database analytics...</p>
-      </div>
-    );
-  }
-
-  const { summary, verdict_breakdown, disease_distribution, nursery_performance } = data;
+  const { summary, disease_distribution, nursery_performance } = data;
 
   // Real-time dynamic stats
   const totalScans = (summary.total_scans || 0) + liveStats.totalDelta;

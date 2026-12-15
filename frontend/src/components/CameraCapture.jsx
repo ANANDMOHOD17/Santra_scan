@@ -6,9 +6,7 @@ import {
   RotateCcw, 
   Check, 
   Upload, 
-  AlertCircle,
-  HelpCircle,
-  Eye
+  AlertCircle
 } from 'lucide-react';
 
 export default function CameraCapture({ onPhotosReady }) {

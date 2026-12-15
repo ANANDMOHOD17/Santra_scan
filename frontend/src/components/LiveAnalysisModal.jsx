@@ -6,62 +6,49 @@ import {
   Scan, 
   Cpu, 
   Layers, 
-  FileCheck,
-  ShieldAlert
+  FileCheck
 } from 'lucide-react';
 
 export default function LiveAnalysisModal({ scanId, onComplete }) {
   const { t } = useLanguage();
   const [currentStep, setCurrentStep] = useState('uploading');
-  const [message, setMessage] = useState('Uploading 4 plant views...');
+  const [message, setMessage] = useState('Preparing 4 plant views in demo mode...');
   const [percent, setPercent] = useState(15);
-  const [error, setError] = useState(null);
 
   const stageList = [
-    { key: 'uploading', label: '1. Photo Transmission & Storage', icon: Scan },
-    { key: 'validating', label: '2. Quality Gate (Blur & Lighting Check)', icon: Layers },
-    { key: 'running_model', label: '3. OpenCV & MobileNet Feature Analysis', icon: Cpu },
-    { key: 'generating_assessment', label: '4. Grad-CAM Heatmap & ICAR Advisory', icon: Layers },
-    { key: 'saving_report', label: '5. Tamper-Proof QR Passport Generation', icon: FileCheck },
-    { key: 'completed', label: '6. Assessment Finalized', icon: CheckCircle2 }
+    { key: 'uploading', label: '1. Local Photo Framing Check', icon: Scan },
+    { key: 'validating', label: '2. Metadata & Symptom Validation', icon: Layers },
+    { key: 'running_model', label: '3. Demo Screening Rule Evaluation', icon: Cpu },
+    { key: 'generating_assessment', label: '4. ICAR-CCRI Recovery Advisory Match', icon: Layers },
+    { key: 'saving_report', label: '5. Browser Session Passport Preview', icon: FileCheck },
+    { key: 'completed', label: '6. Demo Preview Ready', icon: CheckCircle2 }
   ];
 
   useEffect(() => {
     if (!scanId) return;
 
-    // Connect to real SSE stream (FR8)
-    const eventSource = new EventSource(`/api/scans/${scanId}/live-progress`);
+    const steps = [
+      { step: 'uploading', message: 'Preparing 4 plant views in browser demo...', percent: 20, delay: 300 },
+      { step: 'validating', message: 'Checking plant metadata and symptom notes...', percent: 45, delay: 700 },
+      { step: 'running_model', message: 'Evaluating ICAR-CCRI screening indicators (Demo)...', percent: 70, delay: 1100 },
+      { step: 'generating_assessment', message: 'Matching trilingual recovery advisory...', percent: 88, delay: 1500 },
+      { step: 'saving_report', message: 'Saving demo preview in browser storage...', percent: 96, delay: 1850 },
+      { step: 'completed', message: 'Demo assessment preview ready!', percent: 100, delay: 2200 }
+    ];
 
-    eventSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        setCurrentStep(data.step);
-        setMessage(data.message);
-        setPercent(data.percent);
-
-        if (data.step === 'completed') {
-          eventSource.close();
-          setTimeout(() => {
-            onComplete();
-          }, 800);
-        }
-      } catch (err) {
-        console.error("SSE parse error", err);
-      }
-    };
-
-    eventSource.onerror = () => {
-      // Fallback: wait 2.5s and trigger completion
-      eventSource.close();
+    const timers = steps.map((item) =>
       setTimeout(() => {
-        onComplete();
-      }, 2000);
-    };
+        setCurrentStep(item.step);
+        setMessage(item.message);
+        setPercent(item.percent);
+        if (item.step === 'completed') {
+          setTimeout(() => onComplete(), 450);
+        }
+      }, item.delay)
+    );
 
-    return () => {
-      eventSource.close();
-    };
-  }, [scanId]);
+    return () => timers.forEach(clearTimeout);
+  }, [scanId, onComplete]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/75 backdrop-blur-md">

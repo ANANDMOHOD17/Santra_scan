@@ -1,11 +1,20 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import {
+  DEMO_ACCOUNTS,
+  getRegisteredDemoUsers,
+  saveRegisteredDemoUser,
+} from '../lib/demoStore';
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('santrascan_user');
-    return saved ? JSON.parse(saved) : null; // null if not logged in
+    try {
+      const saved = localStorage.getItem('santrascan_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
   });
 
   const [token, setToken] = useState(() => localStorage.getItem('santrascan_token') || null);
@@ -25,91 +34,74 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
-  // Login with email, phone number, or username
+  const persistSession = (account, sessionToken) => {
+    const { password: _pwd, ...safeUser } = account;
+    setUser(safeUser);
+    setToken(sessionToken);
+    localStorage.setItem('santrascan_user', JSON.stringify(safeUser));
+    localStorage.setItem('santrascan_token', sessionToken);
+    return safeUser;
+  };
+
+  // Local browser demo login against built-in demo accounts or locally registered accounts
   const login = async (identifier, password) => {
-    try {
-      const resp = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: identifier, password: password })
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.detail || 'Login failed. Please check your credentials.');
-      }
-      setUser(data.user);
-      setToken(data.access_token);
-      localStorage.setItem('santrascan_user', JSON.stringify(data.user));
-      localStorage.setItem('santrascan_token', data.access_token);
-      return { success: true, user: data.user };
-    } catch (err) {
-      return { success: false, error: err.message };
+    const needle = (identifier || '').trim().toLowerCase();
+    const allUsers = [...DEMO_ACCOUNTS, ...getRegisteredDemoUsers()];
+    const matched = allUsers.find(
+      (u) =>
+        u.username?.toLowerCase() === needle ||
+        u.email?.toLowerCase() === needle ||
+        u.phone === needle
+    );
+
+    if (!matched || matched.password !== password) {
+      return {
+        success: false,
+        error:
+          'Invalid credentials for demo mode. Use 1-Tap Quick Demo Login below or demo password (e.g. operator / operator123).',
+      };
     }
+
+    const sessionUser = persistSession(matched, `demo-session-${matched.role}-${Date.now()}`);
+    return { success: true, user: sessionUser };
   };
 
-  // Register new account with Full Name, Email OR Phone Number, Password, Role
+  // Local browser demo registration (no server database in GitHub Pages static mode)
   const register = async ({ full_name, email, phone, password, role = 'operator', preferred_language = 'mr' }) => {
-    try {
-      const resp = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          full_name,
-          email: email || (phone ? `user_${phone}@santrascan.agri` : null),
-          phone: phone || null,
-          password,
-          role,
-          preferred_language
-        })
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.detail || 'Registration failed. Email or phone may already exist.');
-      }
-      setUser(data.user);
-      setToken(data.access_token);
-      localStorage.setItem('santrascan_user', JSON.stringify(data.user));
-      localStorage.setItem('santrascan_token', data.access_token);
-      return { success: true, user: data.user };
-    } catch (err) {
-      if (demoMode || err.message.includes('fetch') || err.message.includes('Failed to fetch')) {
-        const identifier = phone || (email ? email.split('@')[0] : 'user');
-        const fallbackUser = {
-          id: Date.now(),
-          username: identifier,
-          email: email || `${phone || 'farmer'}@santrascan.agri`,
-          phone: phone || '',
-          full_name,
-          role,
-          preferred_language,
-          badge: `${role.toUpperCase()} (Registered)`
-        };
-        const dummyToken = `demo-token-${Date.now()}`;
-        setUser(fallbackUser);
-        setToken(dummyToken);
-        localStorage.setItem('santrascan_user', JSON.stringify(fallbackUser));
-        localStorage.setItem('santrascan_token', dummyToken);
-        return { success: true, user: fallbackUser };
-      }
-      return { success: false, error: err.message };
+    const rawEmail = email?.trim().toLowerCase() || null;
+    const rawPhone = phone?.trim() || null;
+    const allUsers = [...DEMO_ACCOUNTS, ...getRegisteredDemoUsers()];
+
+    const duplicate = allUsers.find(
+      (u) =>
+        (rawEmail && u.email?.toLowerCase() === rawEmail) ||
+        (rawPhone && u.phone === rawPhone)
+    );
+    if (duplicate) {
+      return { success: false, error: 'An account with this email or phone already exists in demo storage.' };
     }
+
+    const newAccount = {
+      id: Date.now(),
+      username: rawPhone || (rawEmail ? rawEmail.split('@')[0] : 'demo_user'),
+      email: rawEmail || `user_${rawPhone || Date.now()}@santrascan.demo`,
+      phone: rawPhone || '',
+      password,
+      full_name: full_name.trim(),
+      role,
+      preferred_language,
+      badge: `${role.toUpperCase()} (Browser Demo)`,
+    };
+
+    saveRegisteredDemoUser(newAccount);
+    const sessionUser = persistSession(newAccount, `demo-session-${role}-${Date.now()}`);
+    return { success: true, user: sessionUser };
   };
 
-  // 1-Click quick login for testing/demo
-  const quickSwitchRole = (role) => {
-    const roleMap = {
-      operator: { id: 1, username: 'operator', email: 'operator@santrascan.agri', phone: '9823012345', full_name: 'Ramesh Patil (नर्सरी ऑपरेटर)', role: 'operator', badge: 'Hatla Nursery Operator' },
-      reviewer: { id: 2, username: 'reviewer', email: 'dr.deshmukh@ccri.gov.in', phone: '9422067890', full_name: 'Dr. S. Deshmukh (वरिष्ठ फलोत्पादन तज्ज्ञ)', role: 'reviewer', badge: 'ICAR-CCRI Reviewer' },
-      officer: { id: 3, username: 'officer', email: 'officer.nagpur@gov.in', phone: '9822114433', full_name: 'V. K. Shinde (जिल्हा कृषी अधिकारी)', role: 'officer', badge: 'Nagpur Dist. Officer' },
-      admin: { id: 4, username: 'admin', email: 'admin@santrascan.agri', phone: '9988776655', full_name: 'System Admin', role: 'admin', badge: 'Super Admin' }
-    };
-    const newUser = roleMap[role] || roleMap.operator;
-    const dummyToken = `demo-token-${role}-${Date.now()}`;
-    setUser(newUser);
-    setToken(dummyToken);
-    localStorage.setItem('santrascan_user', JSON.stringify(newUser));
-    localStorage.setItem('santrascan_token', dummyToken);
-    return newUser;
+  // 1-Click quick demo login
+  const quickSwitchRole = async (role) => {
+    const matched = DEMO_ACCOUNTS.find((a) => a.role === role) || DEMO_ACCOUNTS[0];
+    return persistSession(matched, `demo-session-${matched.role}-${Date.now()}`);
   };
 
   const logout = () => {
@@ -126,18 +118,20 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      token,
-      isAuthenticated: Boolean(user && token),
-      login,
-      register,
-      logout,
-      quickSwitchRole,
-      demoMode,
-      toggleDemoMode,
-      isOnline
-    }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        isAuthenticated: Boolean(user && token),
+        login,
+        register,
+        logout,
+        quickSwitchRole,
+        demoMode,
+        toggleDemoMode,
+        isOnline,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { 
   CheckCircle2, 
@@ -6,13 +7,11 @@ import {
   XCircle, 
   Volume2, 
   QrCode, 
-  Eye, 
   Sparkles,
   Info,
   Layers,
   ArrowRight
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 
 export default function VerdictCard({ scan, onOpenPassport }) {
   const { t, speakText, lang } = useLanguage();

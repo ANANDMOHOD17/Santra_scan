@@ -1,21 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { useAuth } from '../context/AuthContext';
+import { getDemoReviewQueue, submitDemoReview } from '../lib/demoStore';
 import { 
   ClipboardList, 
   CheckCircle2, 
   XCircle, 
-  AlertTriangle, 
   FlaskConical, 
-  Layers, 
-  Info,
-  Check,
-  Sparkles
+  Info
 } from 'lucide-react';
 
 export default function ReviewerQueuePage() {
-  const { t, lang } = useLanguage();
-  const { user } = useAuth();
+  const { t } = useLanguage();
 
   const [queue, setQueue] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -23,7 +18,7 @@ export default function ReviewerQueuePage() {
 
   // Review submission form states
   const [expertVerdict, setExpertVerdict] = useState('suitable');
-  const [diagnosisCode, setDiagnosisCode] = useState('EXPERT_CHLOROSIS_RESOLVED');
+  const [diagnosisCode] = useState('EXPERT_CHLOROSIS_RESOLVED');
   const [expertNotes, setExpertNotes] = useState('');
   const [labRequested, setLabRequested] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -31,52 +26,38 @@ export default function ReviewerQueuePage() {
 
   const fetchQueue = () => {
     setLoading(true);
-    fetch('/api/reviews/queue')
-      .then(r => r.ok ? r.json() : [])
-      .then(data => {
-        setQueue(data);
-        if (data.length > 0 && !selectedScan) {
-          setSelectedScan(data[0]);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    const data = getDemoReviewQueue();
+    setQueue(data);
+    if (data.length > 0) {
+      setSelectedScan(data[0]);
+    } else {
+      setSelectedScan(null);
+    }
+    setLoading(false);
   };
 
   useEffect(() => {
     fetchQueue();
   }, []);
 
-  const handleReviewSubmit = async (e) => {
+  const handleReviewSubmit = (e) => {
     e.preventDefault();
     if (!selectedScan) return;
 
     setSubmitting(true);
     setFeedbackMsg(null);
 
-    try {
-      const resp = await fetch(`/api/reviews/${selectedScan.scan_id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          expert_verdict: expertVerdict,
-          diagnosis_code: diagnosisCode,
-          expert_notes: expertNotes,
-          lab_test_requested: labRequested
-        })
-      });
+    submitDemoReview(selectedScan.scan_id, {
+      expert_verdict: expertVerdict,
+      diagnosis_code: diagnosisCode,
+      expert_notes: expertNotes,
+      lab_test_requested: labRequested
+    });
 
-      if (!resp.ok) throw new Error("Failed to record expert decision.");
-      const result = await resp.json();
-
-      setFeedbackMsg(`Determination recorded. Final Verdict: ${expertVerdict.toUpperCase()}. Active training label created!`);
-      setSelectedScan(null);
-      fetchQueue();
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      setSubmitting(false);
-    }
+    setFeedbackMsg(`Demo determination saved locally. Final Verdict: ${expertVerdict.toUpperCase()}.`);
+    setExpertNotes('');
+    fetchQueue();
+    setSubmitting(false);
   };
 
   return (
@@ -174,22 +155,24 @@ export default function ReviewerQueuePage() {
                 </div>
               </div>
 
-              {/* Photos Gallery */}
-              <div>
-                <span className="text-[11px] font-bold uppercase text-muted block mb-2">
-                  {t('review_queue.inspect_images')}
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  {selectedScan.images?.map((img, idx) => (
-                    <div key={idx} className="relative rounded-xl overflow-hidden aspect-video bg-ink/10 border border-ink/10">
-                      <img src={img.heatmap_path || img.file_path} alt="" className="w-full h-full object-cover" />
-                      <span className="absolute bottom-1 left-1 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded uppercase font-bold">
-                        {img.view_type.replace('_', ' ')}
-                      </span>
-                    </div>
-                  ))}
+              {/* Photos Gallery (shown when images exist) */}
+              {selectedScan.images?.length > 0 && (
+                <div>
+                  <span className="text-[11px] font-bold uppercase text-muted block mb-2">
+                    {t('review_queue.inspect_images')}
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {selectedScan.images.map((img, idx) => (
+                      <div key={idx} className="relative rounded-xl overflow-hidden aspect-video bg-ink/10 border border-ink/10">
+                        <img src={img.heatmap_path || img.file_path} alt="" className="w-full h-full object-cover" />
+                        <span className="absolute bottom-1 left-1 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded uppercase font-bold">
+                          {img.view_type.replace('_', ' ')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Initial AI Evaluation */}
               <div className="p-3.5 bg-chalk/70 rounded-2xl border border-ink/10 text-xs space-y-1.5">

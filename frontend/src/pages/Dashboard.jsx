@@ -1,49 +1,32 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
-import { useAuth } from '../context/AuthContext';
 import { useRealtime } from '../context/RealtimeContext';
+import { getDemoDashboardData } from '../lib/demoStore';
 import WeatherCard from '../components/WeatherCard';
 import TreeAnatomy2D from '../components/TreeAnatomy2D';
 import { 
   ScanLine, 
-  TreePine, 
-  CheckCircle2, 
-  AlertTriangle, 
-  XCircle, 
   Clock, 
   ArrowRight, 
-  QrCode,
-  Sparkles,
-  ClipboardList,
-  Radio,
-  Zap
+  Zap,
+  BookOpen
 } from 'lucide-react';
 
 import orangeTreeImg from '../assets/orange_tree.png';
-import { BookOpen } from 'lucide-react';
 
 export default function Dashboard() {
   const { t, lang } = useLanguage();
-  const { user } = useAuth();
-  const { liveStats, realtimeScans, triggerLiveScan, autoStream, toggleAutoStream } = useRealtime();
+  const { liveStats, realtimeScans, triggerLiveScan } = useRealtime();
   const navigate = useNavigate();
 
-  const [metrics, setMetrics] = useState(null);
-  const [recentScans, setRecentScans] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [metrics, setMetrics] = useState(() => getDemoDashboardData().summary);
+  const [recentScans, setRecentScans] = useState(() => getDemoDashboardData().recent_scans);
 
   useEffect(() => {
-    fetch('/api/analytics/dashboard')
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (data) {
-          setMetrics(data.summary);
-          setRecentScans(data.recent_scans || []);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    const dash = getDemoDashboardData();
+    setMetrics(dash.summary);
+    setRecentScans(dash.recent_scans);
   }, []);
 
   return (
@@ -155,9 +138,9 @@ export default function Dashboard() {
             )}
           </div>
           <div className="font-serif font-bold text-2xl sm:text-3xl text-ink mt-1">
-            {(metrics?.total_scans || 12) + liveStats.totalDelta}
+            {(metrics?.total_scans ?? 0) + liveStats.totalDelta}
           </div>
-          <span className="text-[11px] text-leaf font-semibold mt-1">100% Verified DB</span>
+          <span className="text-[11px] text-leaf font-semibold mt-1">Demo Session Store</span>
         </div>
 
         <div className="paper-card p-4 border border-ink/10 flex flex-col justify-between bg-[#E4F4E8]/40">
@@ -168,7 +151,7 @@ export default function Dashboard() {
             )}
           </div>
           <div className="font-serif font-bold text-2xl sm:text-3xl text-leaf mt-1">
-            {(metrics?.suitable_count || 9) + liveStats.suitableDelta}
+            {(metrics?.suitable_count ?? 0) + liveStats.suitableDelta}
           </div>
           <span className="text-[11px] text-leaf-forest font-semibold mt-1">Issued Passports</span>
         </div>
@@ -181,7 +164,7 @@ export default function Dashboard() {
             )}
           </div>
           <div className="font-serif font-bold text-2xl sm:text-3xl text-[#A86A00] mt-1">
-            {(metrics?.pending_reviews || 2) + liveStats.questionableDelta}
+            {(metrics?.pending_reviews ?? 0) + liveStats.questionableDelta}
           </div>
           <Link to="/reviews" className="text-[11px] text-orange-deep font-bold mt-1 hover:underline">
             Review Queue →
@@ -191,7 +174,7 @@ export default function Dashboard() {
         <div className="paper-card p-4 border border-ink/10 flex flex-col justify-between">
           <span className="text-xs text-muted font-medium">Field Survival Rate</span>
           <div className="font-serif font-bold text-2xl sm:text-3xl text-forest mt-1">
-            {metrics?.field_survival_rate || 96.5}%
+            {metrics?.field_survival_rate ?? 100}%
           </div>
           <span className="text-[11px] text-muted font-semibold mt-1">Farmer Reported</span>
         </div>
@@ -218,8 +201,8 @@ export default function Dashboard() {
               const isRealtime = realtimeScans.some(rs => rs.id === scan.id);
               return (
                 <div
-                  key={scan.id}
-                  onClick={() => scan.id && typeof scan.id === 'number' && scan.id < 1000000 ? navigate(`/scans/${scan.id}`) : navigate('/analytics')}
+                  key={scan.scan_uid || scan.id}
+                  onClick={() => !isRealtime && scan.id ? navigate(`/scans/${scan.id}`) : navigate('/analytics')}
                   className="p-3 rounded-2xl bg-white hover:bg-chalk/60 border border-ink/10 flex items-center justify-between cursor-pointer transition-all active:scale-[0.99]"
                 >
                   <div className="flex items-center space-x-3">

@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export default function LoginPage({ onLoginSuccess }) {
-  const { t, lang } = useLanguage();
+  const { lang } = useLanguage();
   const { login, register, quickSwitchRole } = useAuth();
 
   const [activeTab, setActiveTab] = useState('login'); // 'login' or 'register'
@@ -144,8 +144,10 @@ export default function LoginPage({ onLoginSuccess }) {
   };
 
   // Quick 1-tap demo logins for presentation
-  const handleQuickDemo = (role) => {
-    quickSwitchRole(role);
+  const handleQuickDemo = async (role) => {
+    setSubmitting(true);
+    await quickSwitchRole(role);
+    setSubmitting(false);
     if (onLoginSuccess) onLoginSuccess();
   };
 
@@ -509,7 +511,7 @@ export default function LoginPage({ onLoginSuccess }) {
 
         {/* Footer Disclaimer */}
         <p className="text-[10px] text-muted text-center mt-5 italic">
-          SantraScan Citrus Screening Aid • Team Build Bridge • Nagpur RISE Cohort
+          GitHub Pages Frontend Demo Mode • Sessions stay in your browser • Team Build Bridge
         </p>
       </div>
     </div>

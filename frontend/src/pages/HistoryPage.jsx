@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { getDemoScans } from '../lib/demoStore';
 import { 
   Clock, 
   Search, 
@@ -8,13 +9,11 @@ import {
   ArrowRight, 
   CheckCircle2, 
   AlertTriangle, 
-  XCircle,
-  Calendar,
-  Layers
+  XCircle
 } from 'lucide-react';
 
 export default function HistoryPage() {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [scans, setScans] = useState([]);
@@ -25,16 +24,8 @@ export default function HistoryPage() {
 
   const fetchScans = () => {
     setLoading(true);
-    const params = new URLSearchParams();
-    if (statusFilter !== 'all') params.append('status_filter', statusFilter);
-    if (modeFilter !== 'all') params.append('mode_filter', modeFilter);
-    if (searchTerm) params.append('search', searchTerm);
-
-    fetch(`/api/scans?${params.toString()}`)
-      .then(r => r.ok ? r.json() : [])
-      .then(data => setScans(data))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    setScans(getDemoScans({ statusFilter, modeFilter, search: searchTerm }));
+    setLoading(false);
   };
 
   useEffect(() => {

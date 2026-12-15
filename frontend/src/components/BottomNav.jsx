@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { getDemoReviewQueue } from '../lib/demoStore';
 import { 
   Home, 
   ScanLine, 
@@ -12,15 +13,12 @@ import {
 
 export default function BottomNav() {
   const { t } = useLanguage();
-  const [pendingCount, setPendingCount] = useState(1);
+  const location = useLocation();
+  const [pendingCount, setPendingCount] = useState(() => getDemoReviewQueue().length);
 
-  // Poll review queue count
   useEffect(() => {
-    fetch('/api/reviews/queue')
-      .then(r => r.ok ? r.json() : [])
-      .then(data => setPendingCount(data.length))
-      .catch(() => {});
-  }, []);
+    setPendingCount(getDemoReviewQueue().length);
+  }, [location.pathname]);
 
   const navItems = [
     { to: '/', label: t('nav.dashboard'), icon: Home },

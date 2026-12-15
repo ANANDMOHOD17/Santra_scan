@@ -2,47 +2,54 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
+import { ALL_ARTICLES } from '../data/orangeBookData';
 import { 
   Activity, 
-  CheckCircle2, 
-  AlertTriangle, 
   RefreshCw, 
-  Database, 
-  Cpu, 
-  Server, 
+  BookOpen, 
+  Camera, 
+  Volume2, 
   CloudRain, 
-  QrCode,
   HardDrive, 
+  Server, 
   Sparkles, 
-  Wifi,
   LogOut,
   User
 } from 'lucide-react';
 
 export default function SettingsPage() {
   const { t } = useLanguage();
-  const { demoMode, toggleDemoMode, user, quickSwitchRole, isOnline, logout } = useAuth();
+  const { demoMode, toggleDemoMode, user, logout, isOnline } = useAuth();
   const navigate = useNavigate();
 
-  const [healthData, setHealthData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [weatherStatus, setWeatherStatus] = useState('checking...');
+  const [weatherMs, setWeatherMs] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [lastCheckTime, setLastCheckTime] = useState(null);
 
-  const runHealthCheck = () => {
+  const runDiagnostics = () => {
     setLoading(true);
-    fetch('/api/health')
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        setHealthData(data);
-        setLastCheckTime(new Date().toLocaleTimeString());
+    const t0 = performance.now();
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=21.1458&longitude=79.0882&current=temperature_2m')
+      .then((r) => {
+        setWeatherMs(Math.round(performance.now() - t0));
+        setWeatherStatus(r.ok ? 'operational' : 'degraded');
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => {
+        setWeatherStatus('offline (using baseline)');
+      })
+      .finally(() => {
+        setLastCheckTime(new Date().toLocaleTimeString());
+        setLoading(false);
+      });
   };
 
   useEffect(() => {
-    runHealthCheck();
+    runDiagnostics();
   }, []);
+
+  const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const hasCamera = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-7 pb-28">
@@ -56,103 +63,95 @@ export default function SettingsPage() {
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-muted">
-            Live infrastructure diagnostics (PRD FR22) & station configuration.
+            GitHub Pages static hosting diagnostics & browser capability status.
           </p>
         </div>
 
         <button
-          onClick={runHealthCheck}
+          onClick={runDiagnostics}
           className="self-start px-3.5 py-1.5 bg-chalk hover:bg-white text-ink text-xs font-bold rounded-xl border border-ink/15 shadow-sm active:scale-95 transition-all flex items-center space-x-1.5"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-orange' : ''}`} />
-          <span>Run Live Ping</span>
+          <span>Run Live Check</span>
         </button>
       </div>
 
-      {/* Component Response Times (PRD FR22) */}
+      {/* Component Status Matrix */}
       <div className="paper-card p-5 sm:p-6 border border-ink/10 shadow-paper space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-serif font-bold text-base text-ink flex items-center space-x-2">
-            <span>Component Health Matrix</span>
+            <span>Frontend Capability Matrix</span>
             <span className="w-2 h-2 rounded-full bg-leaf animate-ping" />
           </h3>
-          <span className="text-[11px] text-muted">Last ping: {lastCheckTime || 'Just now'}</span>
+          <span className="text-[11px] text-muted">Last check: {lastCheckTime || 'Just now'}</span>
         </div>
 
-        {healthData?.components ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
-            {/* 1. Backend API */}
-            <div className="p-3.5 rounded-2xl bg-white border border-ink/10 shadow-sm flex items-start space-x-3">
-              <Server className="w-5 h-5 text-leaf mt-0.5" />
-              <div className="text-xs flex-1">
-                <div className="font-bold text-ink">FastAPI Backend Engine</div>
-                <div className="text-muted text-[11px]">Status: {healthData.components.backend_api.status}</div>
-                <div className="font-mono text-[10px] text-soil mt-1">Latency: {healthData.components.backend_api.latency_ms} ms</div>
-              </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+          <div className="p-3.5 rounded-2xl bg-white border border-ink/10 shadow-sm flex items-start space-x-3">
+            <Server className="w-5 h-5 text-leaf mt-0.5" />
+            <div className="text-xs flex-1">
+              <div className="font-bold text-ink">GitHub Pages Static Host</div>
+              <div className="text-muted text-[11px]">Status: {isOnline ? 'online' : 'offline'}</div>
+              <div className="font-mono text-[10px] text-soil mt-1">Mode: Frontend Demo</div>
             </div>
+          </div>
 
-            {/* 2. Database */}
-            <div className="p-3.5 rounded-2xl bg-white border border-ink/10 shadow-sm flex items-start space-x-3">
-              <Database className="w-5 h-5 text-soil mt-0.5" />
-              <div className="text-xs flex-1">
-                <div className="font-bold text-ink">SQL Database</div>
-                <div className="text-muted text-[11px]">Status: {healthData.components.database.status}</div>
-                <div className="font-mono text-[10px] text-soil mt-1">Latency: {healthData.components.database.latency_ms} ms</div>
-              </div>
+          <div className="p-3.5 rounded-2xl bg-white border border-ink/10 shadow-sm flex items-start space-x-3">
+            <HardDrive className="w-5 h-5 text-soil mt-0.5" />
+            <div className="text-xs flex-1">
+              <div className="font-bold text-ink">Browser Demo Storage</div>
+              <div className="text-muted text-[11px]">Status: localStorage active</div>
+              <div className="font-mono text-[10px] text-soil mt-1">No remote server DB</div>
             </div>
+          </div>
 
-            {/* 3. AI Model */}
-            <div className="p-3.5 rounded-2xl bg-white border border-ink/10 shadow-sm flex items-start space-x-3">
-              <Cpu className="w-5 h-5 text-orange-deep mt-0.5" />
-              <div className="text-xs flex-1">
-                <div className="font-bold text-ink">OpenCV & MobileNet Model</div>
-                <div className="text-muted text-[11px]">Model: SantraScan-EffCitrus-v1.4</div>
-                <div className="font-mono text-[10px] text-soil mt-1">Inference: {healthData.components.ai_vision_model.latency_ms} ms</div>
-              </div>
+          <div className="p-3.5 rounded-2xl bg-white border border-ink/10 shadow-sm flex items-start space-x-3">
+            <BookOpen className="w-5 h-5 text-orange-deep mt-0.5" />
+            <div className="text-xs flex-1">
+              <div className="font-bold text-ink">Orange Book Knowledge Base</div>
+              <div className="text-muted text-[11px]">Status: bundled offline</div>
+              <div className="font-mono text-[10px] text-soil mt-1">{ALL_ARTICLES.length} ICAR-CCRI guides</div>
             </div>
+          </div>
 
-            {/* 4. Local Storage */}
-            <div className="p-3.5 rounded-2xl bg-white border border-ink/10 shadow-sm flex items-start space-x-3">
-              <HardDrive className="w-5 h-5 text-muted mt-0.5" />
-              <div className="text-xs flex-1">
-                <div className="font-bold text-ink">Private Image Storage</div>
-                <div className="text-muted text-[11px]">Status: {healthData.components.storage_service.status}</div>
-                <div className="font-mono text-[10px] text-soil mt-1">Disk I/O: {healthData.components.storage_service.latency_ms} ms</div>
-              </div>
+          <div className="p-3.5 rounded-2xl bg-white border border-ink/10 shadow-sm flex items-start space-x-3">
+            <Camera className="w-5 h-5 text-leaf mt-0.5" />
+            <div className="text-xs flex-1">
+              <div className="font-bold text-ink">Device Camera API</div>
+              <div className="text-muted text-[11px]">Status: {hasCamera ? 'supported' : 'file upload fallback'}</div>
+              <div className="font-mono text-[10px] text-soil mt-1">WebRTC MediaDevices</div>
             </div>
+          </div>
 
-            {/* 5. Weather API */}
-            <div className="p-3.5 rounded-2xl bg-white border border-ink/10 shadow-sm flex items-start space-x-3">
-              <CloudRain className="w-5 h-5 text-orange mt-0.5" />
-              <div className="text-xs flex-1">
-                <div className="font-bold text-ink">Open-Meteo Weather API</div>
-                <div className="text-muted text-[11px]">Status: {healthData.components.weather_service.status}</div>
-                <div className="font-mono text-[10px] text-soil mt-1">Latency: {healthData.components.weather_service.latency_ms} ms</div>
-              </div>
-            </div>
-
-            {/* 6. QR Passport Service */}
-            <div className="p-3.5 rounded-2xl bg-white border border-ink/10 shadow-sm flex items-start space-x-3">
-              <QrCode className="w-5 h-5 text-forest mt-0.5" />
-              <div className="text-xs flex-1">
-                <div className="font-bold text-ink">Segno QR Passport Engine</div>
-                <div className="text-muted text-[11px]">Status: {healthData.components.qr_passport_service.status}</div>
-                <div className="font-mono text-[10px] text-soil mt-1">Latency: {healthData.components.qr_passport_service.latency_ms} ms</div>
+          <div className="p-3.5 rounded-2xl bg-white border border-ink/10 shadow-sm flex items-start space-x-3">
+            <CloudRain className="w-5 h-5 text-orange mt-0.5" />
+            <div className="text-xs flex-1">
+              <div className="font-bold text-ink">Open-Meteo Weather API</div>
+              <div className="text-muted text-[11px]">Status: {weatherStatus}</div>
+              <div className="font-mono text-[10px] text-soil mt-1">
+                {weatherMs !== null ? `Latency: ${weatherMs} ms` : 'Regional baseline ready'}
               </div>
             </div>
           </div>
-        ) : (
-          <div className="text-xs text-muted text-center py-4">Waiting for ping response...</div>
-        )}
+
+          <div className="p-3.5 rounded-2xl bg-white border border-ink/10 shadow-sm flex items-start space-x-3">
+            <Volume2 className="w-5 h-5 text-forest mt-0.5" />
+            <div className="text-xs flex-1">
+              <div className="font-bold text-ink">Trilingual Voice Readout</div>
+              <div className="text-muted text-[11px]">Status: {hasSpeech ? 'available' : 'unsupported'}</div>
+              <div className="font-mono text-[10px] text-soil mt-1">Web Speech Synthesis</div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Demo Mode Toggle (PRD FR23) */}
+      {/* Demo Mode Toggle */}
       <div className="paper-card p-5 sm:p-6 border border-ink/10 shadow-paper space-y-4">
         <div className="flex items-start justify-between">
           <div className="space-y-1">
             <h3 className="font-serif font-bold text-base text-ink flex items-center space-x-2">
               <Sparkles className="w-4 h-4 text-orange-deep" />
-              <span>Demo Presentation Mode</span>
+              <span>Demo Presentation Banner</span>
             </h3>
             <p className="text-xs text-muted max-w-md leading-relaxed">
               When enabled, a prominent disclaimer banner is shown: <em>"DEMO DATA — NOT A REAL AI ASSESSMENT"</em>.
@@ -191,7 +190,7 @@ export default function SettingsPage() {
               <p className="text-xs text-muted flex items-center space-x-2">
                 <span className="capitalize font-semibold text-leaf-forest">{user?.role || 'Operator'}</span>
                 <span>•</span>
-                <span>{user?.phone || user?.email || 'Logged In'}</span>
+                <span>{user?.phone || user?.email || 'Browser Demo Session'}</span>
               </p>
             </div>
           </div>
@@ -222,7 +221,7 @@ export default function SettingsPage() {
           <strong>Team:</strong> Build Bridge | <strong>Cohort:</strong> Nagpur RISE Agri Innovation Cohort
         </p>
         <p className="text-muted">
-          <strong>Screening Aid Disclaimer:</strong> SantraScan is an advisory screening aid and does not replace statutory certification bodies (ICAR-CCRI / State Directorate of Horticulture).
+          <strong>Static Demo Disclaimer:</strong> This GitHub Pages deployment runs in frontend-only demo mode. Server-side OpenCV inspection, Grad-CAM generation, and central database storage are not active in static hosting.
         </p>
       </div>
     </div>

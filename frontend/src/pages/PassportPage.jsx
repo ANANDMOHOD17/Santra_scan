@@ -1,22 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { getDemoPassport, addDemoSurvivalLog } from '../lib/demoStore';
 import { 
   QrCode, 
   ShieldCheck, 
   CheckCircle2, 
   Share2, 
   Printer, 
-  Calendar, 
-  MapPin, 
   AlertCircle,
-  Sparkles,
   HeartHandshake
 } from 'lucide-react';
 
 export default function PassportPage() {
   const { passport_uid } = useParams();
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
 
   const [passport, setPassport] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -33,57 +31,49 @@ export default function PassportPage() {
   const [logSuccessMsg, setLogSuccessMsg] = useState(null);
 
   const fetchPassport = () => {
-    fetch(`/api/passports/${passport_uid}`)
-      .then((r) => {
-        if (!r.ok) throw new Error("Plant Passport not found.");
-        return r.json();
-      })
-      .then((data) => setPassport(data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+    const found = getDemoPassport(passport_uid);
+    if (!found) {
+      setError("Plant Passport not found.");
+    } else {
+      setPassport({ ...found });
+      setError(null);
+    }
+    setLoading(false);
   };
 
   useEffect(() => {
     fetchPassport();
   }, [passport_uid]);
 
-  const handleSurvivalSubmit = async (e) => {
+  const handleSurvivalSubmit = (e) => {
     e.preventDefault();
     setLogSubmitting(true);
     setLogSuccessMsg(null);
 
-    try {
-      const resp = await fetch(`/api/passports/${passport_uid}/survival`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          farmer_name: farmerName,
-          farmer_phone: farmerPhone,
-          status: survivalStatus,
-          days_since_planting: Number(daysPlanted),
-          orchard_location: orchardLoc,
-          notes: farmerNotes
-        })
-      });
+    const updated = addDemoSurvivalLog(passport_uid, {
+      farmer_name: farmerName,
+      farmer_phone: farmerPhone,
+      status: survivalStatus,
+      days_since_planting: Number(daysPlanted),
+      orchard_location: orchardLoc,
+      notes: farmerNotes
+    });
 
-      if (!resp.ok) throw new Error("Failed to record survival feedback.");
-      setLogSuccessMsg("Survival feedback recorded successfully. Thank you for strengthening nursery traceability!");
+    if (updated) {
+      setPassport({ ...updated });
+      setLogSuccessMsg("Survival feedback saved locally in your browser demo session.");
       setFarmerName('');
       setFarmerPhone('');
       setFarmerNotes('');
-      fetchPassport();
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      setLogSubmitting(false);
     }
+    setLogSubmitting(false);
   };
 
   const handleShareWhatsApp = () => {
     const text = encodeURIComponent(
       `🍊 Verified SantraScan QR Plant Passport\nPlant ID: ${passport?.plant_uid}\nNursery: ${passport?.nursery_name}\nBatch: ${passport?.batch_code}\nVerification: ${passport?.verification_hash}\nVerify online: ${window.location.href}`
     );
-    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   if (loading) {
@@ -167,18 +157,10 @@ export default function PassportPage() {
               </div>
             </div>
 
-            {/* Real QR Code Display */}
+            {/* Passport QR Display */}
             <div className="flex flex-col items-center">
               <div className="w-32 h-32 p-2 bg-paper rounded-2xl border-2 border-ink/20 shadow-inner flex items-center justify-center">
-                {passport.qr_code_path ? (
-                  <img
-                    src={passport.qr_code_path}
-                    alt="Plant Passport QR Code"
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <QrCode className="w-24 h-24 text-ink" />
-                )}
+                <QrCode className="w-24 h-24 text-ink" />
               </div>
               <span className="text-[10px] font-bold text-muted mt-1 uppercase tracking-tight">
                 {t('passport.scan_me')}

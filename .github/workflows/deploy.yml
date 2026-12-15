@@ -41,6 +41,7 @@ jobs:
         run: |
           cd frontend
           npm run build
+          touch dist/.nojekyll
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

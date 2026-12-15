@@ -1,33 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
-import { Sparkles, Info, BookOpen, ArrowRight, X, ShieldCheck, Eye, Layers } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { BookOpen, ArrowRight, Eye, Layers } from 'lucide-react';
 import orangeTreeImg from '../assets/orange_tree.png';
 import { TREE_ANATOMY_PARTS } from '../data/orangeBookData';
 
 export default function TreeAnatomy2D() {
   const { t, lang } = useLanguage();
-  const [anatomyData, setAnatomyData] = useState(TREE_ANATOMY_PARTS);
+  const navigate = useNavigate();
+  const [anatomyData] = useState(TREE_ANATOMY_PARTS);
   const [selectedPart, setSelectedPart] = useState(TREE_ANATOMY_PARTS[4]); // default to graft union
   const [displayMode, setDisplayMode] = useState('realistic'); // 'realistic' | 'schematic'
-
-  useEffect(() => {
-    fetch('/api/orange-book/tree-anatomy')
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (Array.isArray(data) && data.length > 0) {
-          setAnatomyData(data);
-          setSelectedPart(data.find(p => p.id === 'graft_union') || data[0]);
-        } else {
-          setAnatomyData(TREE_ANATOMY_PARTS);
-          setSelectedPart(TREE_ANATOMY_PARTS.find(p => p.id === 'graft_union') || TREE_ANATOMY_PARTS[0]);
-        }
-      })
-      .catch(() => {
-        setAnatomyData(TREE_ANATOMY_PARTS);
-        setSelectedPart(TREE_ANATOMY_PARTS.find(p => p.id === 'graft_union') || TREE_ANATOMY_PARTS[0]);
-      });
-  }, []);
 
   return (
     <div className="paper-card p-5 sm:p-7 border border-ink/10 shadow-paper">
@@ -265,11 +248,7 @@ export default function TreeAnatomy2D() {
               {/* Direct Link to guide */}
               <div className="pt-2">
                 <button
-                  onClick={() => {
-                    const el = document.querySelector(`[data-slug="${selectedPart.article_slug}"]`);
-                    // Or navigate to Orange Book articles tab
-                    window.location.hash = '#/orange-book';
-                  }}
+                  onClick={() => navigate(`/orange-book?article=${encodeURIComponent(selectedPart.article_slug)}`)}
                   className="w-full py-3 bg-soil hover:bg-soil/90 text-white font-serif font-bold text-xs rounded-2xl shadow-sm flex items-center justify-center space-x-2 transition-all active:scale-95"
                 >
                   <BookOpen className="w-4 h-4" />

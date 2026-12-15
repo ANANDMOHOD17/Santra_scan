@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useLanguage } from '../context/LanguageContext';
+import { getDemoScanById } from '../lib/demoStore';
 import VerdictCard from '../components/VerdictCard';
 import RecoveryAdvisory from '../components/RecoveryAdvisory';
 import { 
@@ -8,30 +8,25 @@ import {
   QrCode, 
   Share2, 
   Printer, 
-  RotateCcw,
-  Sparkles,
-  ShieldCheck,
-  Calendar
+  RotateCcw
 } from 'lucide-react';
 
 export default function ResultPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { t, lang } = useLanguage();
 
   const [scan, setScan] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetch(`/api/scans/${id}`)
-      .then((r) => {
-        if (!r.ok) throw new Error("Scan record not found.");
-        return r.json();
-      })
-      .then((data) => setScan(data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+    const found = getDemoScanById(id);
+    if (!found) {
+      setError("Scan record not found in demo store.");
+    } else {
+      setScan(found);
+    }
+    setLoading(false);
   }, [id]);
 
   if (loading) {
@@ -56,7 +51,7 @@ export default function ResultPage() {
     const text = encodeURIComponent(
       `SantraScan Quality Assessment\nPlant ID: ${scan.plant_uid}\nVerdict: ${scan.overall_verdict.toUpperCase()}\nConfidence: ${Math.round(scan.confidence_score * 100)}%\nCondition: ${scan.primary_condition}\nReport link: ${window.location.href}`
     );
-    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   return (
