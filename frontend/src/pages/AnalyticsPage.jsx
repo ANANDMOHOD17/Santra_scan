@@ -24,16 +24,16 @@ export default function AnalyticsPage() {
 
   const { summary, disease_distribution, nursery_performance } = data;
 
-  // Real-time dynamic stats
-  const totalScans = (summary.total_scans || 0) + liveStats.totalDelta;
-  const suitableCount = (summary.suitable_count || 0) + liveStats.suitableDelta;
-  const questionableCount = (summary.questionable_count || 0) + liveStats.questionableDelta;
-  const rejectCount = (summary.reject_count || 0) + liveStats.rejectDelta;
+  // Stored record metrics (strictly from stored scans, not mixed with simulated telemetry)
+  const totalScans = summary.total_scans || 0;
+  const suitableCount = summary.suitable_count || 0;
+  const questionableCount = summary.questionable_count || 0;
+  const rejectCount = summary.reject_count || 0;
 
   const currentVerdicts = [
-    { name: "Suitable (Good)", value: suitableCount, color: "#1F7A3D" },
-    { name: "Questionable (Check)", value: questionableCount, color: "#A86A00" },
-    { name: "Reject (Do Not Plant)", value: rejectCount, color: "#B3261E" }
+    { name: "Suitable (Healthy)", value: suitableCount, color: "#14532D" },
+    { name: "Needs Review", value: questionableCount, color: "#B45309" },
+    { name: "Reject (Unhealthy)", value: rejectCount, color: "#B91C1C" }
   ];
 
   return (
@@ -58,52 +58,49 @@ export default function AnalyticsPage() {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-leaf opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-leaf"></span>
           </span>
-          <span className="text-xs font-bold text-leaf-forest">Live Data Stream Active</span>
+          <span className="text-xs font-bold text-ink">Stored Records + Demo Telemetry</span>
         </div>
       </div>
 
-      {/* Real-time Stream Banner & Ingestion Simulator */}
-      <div className="paper-card p-4 sm:p-5 border-2 border-orange/20 bg-gradient-to-r from-orange/10 via-leaf/10 to-chalk shadow-paper-lg rounded-3xl relative overflow-hidden">
+      {/* Demo Telemetry Simulator (explicitly labelled Demo) */}
+      <div className="paper-card p-4 sm:p-5 border-2 border-orange/20 bg-chalk/60 rounded-3xl relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
               <span className="font-mono text-xs font-black uppercase tracking-wider text-orange-deep flex items-center space-x-1.5">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Real-Time Nursery Telemetry Feed</span>
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Demo Telemetry Simulator</span>
               </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-leaf/20 text-leaf-forest font-bold">
-                {liveStats.totalDelta > 0 ? `+${liveStats.totalDelta} Live Inspections Ingested` : 'Live Stream Ready'}
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-verdict-checkBg text-verdict-check font-bold">
+                {liveStats.totalDelta > 0 ? `+${liveStats.totalDelta} Demo Events` : 'Demo Only (Not Real Backend)'}
               </span>
             </div>
             <p className="text-xs text-muted">
-              Auto-streams live inspection assessments directly into analytics from Nagpur & Amravati clusters.
+              Simulates incoming nursery stream events for UI preview without altering stored scan KPIs.
             </p>
           </div>
 
           <div className="flex items-center space-x-2 self-start sm:self-auto">
-            {/* Auto stream toggle */}
             <button
               type="button"
               onClick={toggleAutoStream}
-              className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all flex items-center space-x-1.5 active:scale-95 cursor-pointer ${
+              className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold border transition-colors flex items-center space-x-1.5 ${
                 autoStream
-                  ? 'bg-leaf text-white border-leaf shadow-sm'
-                  : 'bg-white text-ink/70 border-ink/15 hover:bg-chalk'
+                  ? 'bg-leaf text-white border-leaf'
+                  : 'bg-surface text-ink border-ink/15 hover:bg-chalk'
               }`}
             >
-              <Radio className={`w-3.5 h-3.5 ${autoStream ? 'animate-pulse text-white' : 'text-muted'}`} />
-              <span>{autoStream ? 'Auto-Feed: ON' : 'Auto-Feed: OFF'}</span>
+              <Radio className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{autoStream ? 'Demo Auto-Feed: ON' : 'Demo Auto-Feed: OFF'}</span>
             </button>
 
-            {/* Manual 1-click trigger button */}
             <button
               type="button"
               onClick={triggerLiveScan}
-              className="px-3.5 py-2 rounded-xl bg-orange text-white hover:bg-orange-deep font-bold text-xs shadow-paper active:scale-95 transition-all flex items-center space-x-1.5 cursor-pointer"
-              title="Instantly generate and inject a real-time inspection scan"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-orange text-white hover:bg-orange-deep font-bold text-xs shadow-paper flex items-center space-x-1.5"
             >
-              <Zap className="w-3.5 h-3.5 fill-current" />
-              <span>+1 Live Scan</span>
+              <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>+1 Demo Scan</span>
             </button>
           </div>
         </div>
@@ -137,60 +134,32 @@ export default function AnalyticsPage() {
         )}
       </div>
 
-      {/* KPI Cards (Dynamic with Live Stats) */}
+      {/* KPI Cards (Strictly from Stored Scans) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="paper-card p-4 border border-ink/10 flex flex-col justify-between transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] text-muted font-bold uppercase">Total Inspected</span>
-            {liveStats.totalDelta > 0 && (
-              <span className="text-[10px] font-bold text-leaf animate-pulse">+{liveStats.totalDelta} live</span>
-            )}
-          </div>
-          <div className="font-serif font-bold text-3xl text-ink mt-1 key-metric-animate">
-            {totalScans}
-          </div>
-          <span className="text-[11px] text-leaf font-medium mt-1">Nursery Saplings</span>
+        <div className="paper-card p-4 flex flex-col justify-between">
+          <span className="text-[11px] text-muted font-bold uppercase">Stored Scans</span>
+          <div className="font-serif font-bold text-3xl text-ink mt-1">{totalScans}</div>
+          <span className="text-[11px] text-leaf font-medium mt-1">Avg Quality: {summary.average_quality_score ?? 0}/100</span>
         </div>
 
-        <div className="paper-card p-4 border border-ink/10 flex flex-col justify-between bg-[#E4F4E8]/50 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] text-muted font-bold uppercase">Certified (Suitable)</span>
-            {liveStats.suitableDelta > 0 && (
-              <span className="text-[10px] font-bold text-leaf animate-pulse">+{liveStats.suitableDelta} live</span>
-            )}
-          </div>
-          <div className="font-serif font-bold text-3xl text-leaf mt-1">
-            {suitableCount}
-          </div>
-          <span className="text-[11px] text-leaf-forest font-semibold mt-1">
+        <div className="paper-card p-4 flex flex-col justify-between bg-verdict-goodBg/50">
+          <span className="text-[11px] text-muted font-bold uppercase">Suitable (Healthy)</span>
+          <div className="font-serif font-bold text-3xl text-verdict-good mt-1">{suitableCount}</div>
+          <span className="text-[11px] text-verdict-good font-semibold mt-1">
             {Math.round((suitableCount / Math.max(totalScans, 1)) * 100)}% Pass Rate
           </span>
         </div>
 
-        <div className="paper-card p-4 border border-ink/10 flex flex-col justify-between bg-[#FFF1D6]/50 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] text-muted font-bold uppercase">Questionable (Review)</span>
-            {liveStats.questionableDelta > 0 && (
-              <span className="text-[10px] font-bold text-orange-deep animate-pulse">+{liveStats.questionableDelta} live</span>
-            )}
-          </div>
-          <div className="font-serif font-bold text-3xl text-[#A86A00] mt-1">
-            {questionableCount}
-          </div>
-          <span className="text-[11px] text-orange-deep font-semibold mt-1">Pending Resolution</span>
+        <div className="paper-card p-4 flex flex-col justify-between bg-verdict-checkBg/55">
+          <span className="text-[11px] text-muted font-bold uppercase">Needs Review</span>
+          <div className="font-serif font-bold text-3xl text-verdict-check mt-1">{questionableCount}</div>
+          <span className="text-[11px] text-verdict-check font-semibold mt-1">Pending Resolution</span>
         </div>
 
-        <div className="paper-card p-4 border border-ink/10 flex flex-col justify-between bg-[#FDE6E4]/50 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] text-muted font-bold uppercase">Rejected (Flagged)</span>
-            {liveStats.rejectDelta > 0 && (
-              <span className="text-[10px] font-bold text-verdict-reject animate-pulse">+{liveStats.rejectDelta} live</span>
-            )}
-          </div>
-          <div className="font-serif font-bold text-3xl text-verdict-reject mt-1">
-            {rejectCount}
-          </div>
-          <span className="text-[11px] text-verdict-reject font-semibold mt-1">Prevented Bad Stock</span>
+        <div className="paper-card p-4 flex flex-col justify-between bg-verdict-rejectBg/55">
+          <span className="text-[11px] text-muted font-bold uppercase">Rejected</span>
+          <div className="font-serif font-bold text-3xl text-verdict-reject mt-1">{rejectCount}</div>
+          <span className="text-[11px] text-verdict-reject font-semibold mt-1">Flagged Unhealthy</span>
         </div>
       </div>
 
@@ -200,7 +169,7 @@ export default function AnalyticsPage() {
         <div className="paper-card p-5 sm:p-6 border border-ink/10 shadow-paper space-y-4">
           <h3 className="font-serif font-bold text-base text-ink flex items-center space-x-2">
             <PieChart className="w-4 h-4 text-orange-deep" />
-            <span>Inspection Verdict Distribution (Live)</span>
+            <span>Stored Verdict Distribution</span>
           </h3>
 
           <div className="space-y-3 pt-2">

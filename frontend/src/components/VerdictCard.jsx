@@ -1,25 +1,25 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { downloadScanPdfReport } from '../lib/pdfReport';
+import VoiceReader from './VoiceReader';
 import {
   CheckCircle2,
   AlertTriangle,
   XCircle,
-  Volume2,
-  Square,
   QrCode,
   Sparkles,
   Info,
   Layers,
   ArrowRight,
+  FileDown,
 } from 'lucide-react';
 
 export default function VerdictCard({ scan, onOpenPassport }) {
-  const { t, speakText, stopSpeech, lang } = useLanguage();
+  const { t, lang } = useLanguage();
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [selectedImageView, setSelectedImageView] = useState('leaf_closeup');
-  const [speechRate, setSpeechRate] = useState(0.95);
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   const verdict = scan?.overall_verdict || 'questionable';
   const confidence = Math.round((scan?.confidence_score ?? 0) * 100);
@@ -66,33 +66,26 @@ export default function VerdictCard({ scan, onOpenPassport }) {
   const heatmapUrl = leafImage?.heatmap_path || leafImage?.file_path;
   const originalUrl = leafImage?.file_path;
 
-  const handleVoiceReadout = () => {
-    if (isSpeaking) {
-      stopSpeech();
-      setIsSpeaking(false);
-      return;
-    }
+  const voiceSummaryText =
+    lang === 'mr'
+      ? `संत्रा तपासणी निकाल: ${config.farmerWord}. गुणवत्ता अंदाज ${confidence} टक्के. सल्ला: ${
+          scan?.recovery_advisory?.summary_mr || 'योग्य काळजी घ्या.'
+        }`
+      : lang === 'hi'
+      ? `संतरा जांच परिणाम: ${config.label}. स्कोर संकेत ${confidence} प्रतिशत। सलाह: ${
+          scan?.recovery_advisory?.summary_hi || 'उचित प्रबंधन करें।'
+        }`
+      : `SantraScan screening classification: ${config.label}, signal agreement ${confidence} percent. Advisory: ${
+          scan?.recovery_advisory?.summary_en || 'Follow recommended horticultural care.'
+        }`;
 
-    let summaryText = '';
-    if (lang === 'mr') {
-      summaryText = `संत्रा तपासणी निकाल: ${config.farmerWord}. गुणवत्ता अंदाज ${confidence} टक्के. सल्ला: ${
-        scan?.recovery_advisory?.summary_mr || 'योग्य काळजी घ्या.'
-      }`;
-    } else if (lang === 'hi') {
-      summaryText = `संतरा जांच परिणाम: ${config.label}. स्कोर संकेत ${confidence} प्रतिशत। सलाह: ${
-        scan?.recovery_advisory?.summary_hi || 'उचित प्रबंधन करें।'
-      }`;
-    } else {
-      summaryText = `SantraScan screening classification: ${config.label}, signal agreement ${confidence} percent. Advisory: ${
-        scan?.recovery_advisory?.summary_en || 'Follow recommended horticultural care.'
-      }`;
+  const handleDownloadPdf = async () => {
+    setPdfBusy(true);
+    try {
+      await downloadScanPdfReport(scan);
+    } finally {
+      setPdfBusy(false);
     }
-
-    const started = speakText(summaryText, {
-      rate: speechRate,
-      onEnd: () => setIsSpeaking(false),
-    });
-    if (started) setIsSpeaking(true);
   };
 
   const renderScorePill = (scoreTitle, scoreValue) => {
@@ -135,33 +128,8 @@ export default function VerdictCard({ scan, onOpenPassport }) {
           </div>
         </div>
 
-        {/* Voice Readout + Speed */}
-        <div className="flex items-center gap-1.5">
-          <select
-            aria-label="Voice speed"
-            value={speechRate}
-            onChange={(e) => setSpeechRate(Number(e.target.value))}
-            className="min-h-[44px] px-2 rounded-xl bg-surface border border-ink/15 text-xs font-semibold text-ink"
-          >
-            <option value={0.8}>0.8x</option>
-            <option value={0.95}>1.0x</option>
-            <option value={1.15}>1.2x</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={handleVoiceReadout}
-            className="min-h-[44px] px-3.5 py-2 bg-surface hover:bg-chalk border border-ink/15 rounded-2xl shadow-sm text-ink flex items-center space-x-1.5"
-            aria-label={t('verdict.voice_readout')}
-          >
-            {isSpeaking ? (
-              <Square className="w-4 h-4 text-verdict-reject" aria-hidden="true" />
-            ) : (
-              <Volume2 className="w-5 h-5 text-orange-deep" aria-hidden="true" />
-            )}
-            <span className="text-xs font-semibold">{isSpeaking ? 'Stop' : 'Listen'}</span>
-          </button>
-        </div>
+        {/* Voice Play/Pause/Stop + Speed */}
+        <VoiceReader text={voiceSummaryText} label={t('verdict.voice_readout')} />
       </div>
 
       <p className="text-ink text-sm sm:text-base leading-relaxed mb-5 bg-surface/90 p-3.5 rounded-2xl border border-ink/10">
@@ -283,10 +251,12 @@ export default function VerdictCard({ scan, onOpenPassport }) {
 
         <button
           type="button"
-          onClick={() => window.print()}
+          onClick={handleDownloadPdf}
+          disabled={pdfBusy}
           className="min-h-[48px] px-5 py-3 bg-surface hover:bg-chalk text-ink font-semibold text-sm rounded-2xl border border-ink/15 shadow-sm flex items-center justify-center space-x-2"
         >
-          <span>{t('verdict.print_report')}</span>
+          <FileDown className="w-4 h-4 text-leaf" aria-hidden="true" />
+          <span>{pdfBusy ? 'Generating PDF...' : t('verdict.print_report')}</span>
         </button>
       </div>
     </div>

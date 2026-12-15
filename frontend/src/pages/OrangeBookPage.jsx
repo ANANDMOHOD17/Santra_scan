@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import TreeAnatomy2D from '../components/TreeAnatomy2D';
 import SeasonalCalendar from '../components/SeasonalCalendar';
+import VoiceReader from '../components/VoiceReader';
 import { ALL_ARTICLES, DEFAULT_DISEASES } from '../data/orangeBookData';
 import orangeTreeImg from '../assets/orange_tree.png';
 import { 
@@ -145,7 +146,7 @@ export default function OrangeBookPage() {
             <div className="flex flex-wrap gap-2 pt-2 text-xs">
               <div className="bg-white/10 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-white/10 flex items-center space-x-1.5">
                 <span className="w-2 h-2 rounded-full bg-orange-mango" />
-                <span className="font-bold">25 Detailed Guides</span>
+                <span className="font-bold">{ALL_ARTICLES.length} Detailed Guides</span>
               </div>
               <div className="bg-white/10 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-white/10 flex items-center space-x-1.5">
                 <span className="w-2 h-2 rounded-full bg-leaf" />
@@ -495,11 +496,23 @@ export default function OrangeBookPage() {
               <h2 className="font-serif font-bold text-2xl sm:text-3xl text-ink mt-2">
                 {lang === 'mr' ? selectedArticle.title_mr : lang === 'hi' ? selectedArticle.title_hi : selectedArticle.title_en}
               </h2>
-              <div className="text-xs text-muted mt-1 flex items-center space-x-2">
-                <ShieldCheck className="w-3.5 h-3.5 text-leaf" />
-                <span>{selectedArticle.source_attribution}</span>
-                <span>•</span>
-                <span>{selectedArticle.verified_date}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
+                <div className="text-xs text-muted flex items-center space-x-2">
+                  <ShieldCheck className="w-3.5 h-3.5 text-leaf" aria-hidden="true" />
+                  <span>{selectedArticle.source_attribution}</span>
+                  <span>•</span>
+                  <span>{selectedArticle.verified_date}</span>
+                </div>
+                <VoiceReader
+                  text={
+                    lang === 'mr'
+                      ? `${selectedArticle.title_mr}. ${selectedArticle.summary_mr}. ${selectedArticle.content_mr}`
+                      : lang === 'hi'
+                      ? `${selectedArticle.title_hi}. ${selectedArticle.summary_hi}. ${selectedArticle.content_hi}`
+                      : `${selectedArticle.title_en}. ${selectedArticle.summary_en}. ${selectedArticle.content_en}`
+                  }
+                  label="Listen to Guide"
+                />
               </div>
             </div>
 

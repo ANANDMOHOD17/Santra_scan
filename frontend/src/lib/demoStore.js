@@ -88,6 +88,7 @@ const INITIAL_SCANS = [
     rootstock: 'Rangpur Lime',
     symptoms_observed: 'None. Normal green foliage and straight bud joint.',
     overall_verdict: 'suitable',
+    quality_score: 94,
     confidence_score: 0.94,
     growth_score: 'Strong',
     leaf_score: 'Strong',
@@ -141,6 +142,7 @@ const INITIAL_SCANS = [
     rootstock: 'Rangpur Lime',
     symptoms_observed: 'Interveinal yellowing on upper leaves, mild leaf curl',
     overall_verdict: 'questionable',
+    quality_score: 68,
     confidence_score: 0.76,
     growth_score: 'OK',
     leaf_score: 'OK',
@@ -194,6 +196,7 @@ const INITIAL_SCANS = [
     rootstock: 'Rough Lemon (Jambhiri)',
     symptoms_observed: 'Collar dark lesions, leaf wilting, stem canker marks',
     overall_verdict: 'reject',
+    quality_score: 32,
     confidence_score: 0.92,
     growth_score: 'Weak',
     leaf_score: 'Weak',
@@ -575,10 +578,20 @@ export function getDemoDashboardData() {
   const suitableCount = scans.filter((s) => ['suitable', 'healthy_looking'].includes(s.overall_verdict)).length;
   const questionableCount = scans.filter((s) => ['questionable', 'warning_signs'].includes(s.overall_verdict)).length;
   const rejectCount = scans.filter((s) => ['reject', 'significant_concern'].includes(s.overall_verdict)).length;
+  const unhealthyCount = questionableCount + rejectCount;
   const pendingReviews = scans.filter((s) => s.status === 'pending_review').length;
   const alivePassports = passportValues.filter((p) => p.survival_status === 'alive').length;
   const survivalRate =
     passportValues.length > 0 ? Math.round((alivePassports / passportValues.length) * 1000) / 10 : 100.0;
+
+  const qualityScores = scans.map((s) => {
+    if (typeof s.quality_score === 'number') return s.quality_score;
+    return Math.round((s.confidence_score || 0.5) * 100);
+  });
+  const avgQualityScore =
+    qualityScores.length > 0
+      ? Math.round(qualityScores.reduce((acc, v) => acc + v, 0) / qualityScores.length)
+      : 0;
 
   const conditionMap = {};
   scans.forEach((s) => {
@@ -592,18 +605,23 @@ export function getDemoDashboardData() {
       suitable_count: suitableCount,
       questionable_count: questionableCount,
       reject_count: rejectCount,
+      unhealthy_count: unhealthyCount,
+      average_quality_score: avgQualityScore,
       pending_reviews: pendingReviews,
       passports_issued: passportValues.length,
       field_survival_rate: survivalRate,
     },
     disease_distribution: Object.entries(conditionMap).map(([name, count]) => ({ name, count })),
     nursery_performance: INITIAL_NURSERIES,
-    recent_scans: scans.slice(0, 5).map((s) => ({
+    recent_scans: scans.map((s) => ({
       id: s.id,
       scan_uid: s.scan_uid,
+      plant_uid: s.plant_uid,
       variety: s.variety,
       verdict: s.overall_verdict,
+      quality_score: s.quality_score ?? Math.round((s.confidence_score || 0) * 100),
       confidence: s.confidence_score,
+      passport_uid: s.passport_uid,
       created_at: new Date(s.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
     })),
   };

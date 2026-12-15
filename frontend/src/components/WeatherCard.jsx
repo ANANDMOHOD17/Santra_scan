@@ -35,14 +35,19 @@ export default function WeatherCard() {
 
         if (humidity > 75.0 && temp >= 24.0) {
           risk = 'High';
-          riskEn = 'High humidity (>75%). Elevated risk of Phytophthora blight & damping-off.';
-          riskHi = 'उच्च आर्द्रता (>75%)। फाइटोफ्थोरा और डैम्पिंग-ऑफ का उच्च जोखिम।';
-          riskMr = 'हवेतील जास्त आर्द्रता (>७५%). फायटोफ्थोरा व मर रोगाचा धोका वाढण्याची शक्यता.';
+          riskEn = 'High humidity (>75%). Elevated Phytophthora blight & damping-off risk: increase polybag bench spacing, avoid afternoon misting, and inspect collar lines.';
+          riskHi = 'उच्च आर्द्रता (>75%)। फाइटोफ्थोरा जोखिम अधिक: पौधों के बीच हवा का संचार बढ़ाएं और दोपहर के बाद सिंचाई न करें।';
+          riskMr = 'हवेतील जास्त आर्द्रता (>७५%). फायटोफ्थोरा धोका: पिशव्यांमध्ये हवा खेळती ठेवा, दुपारनंतर पाणी देणे टाळा आणि खोड तपासा.';
         } else if (temp > 38.0) {
           risk = 'Moderate';
-          riskEn = 'High summer temperature. Protect grafted shoots with shade netting.';
-          riskHi = 'अत्यधिक तापमान। कलमी शाखाओं को शेडनेट से सुरक्षित करें।';
-          riskMr = 'उष्णतेची लाट. नवीन कलमांना शेडनेटने संरक्षण द्या.';
+          riskEn = 'High summer heat (>38°C). Pull 50% shade-netting over tender grafts and irrigate early morning.';
+          riskHi = 'अत्यधिक गर्मी (>38°C)। 50% शेडनेट लगाएं और सुबह जल्दी हल्की सिंचाई करें।';
+          riskMr = 'तीव्र उष्णता (>३८°C). कोवळ्या कलमांवर ५०% शेडनेट टाका आणि सकाळी लवकर पाणी द्या.';
+        } else if ((cur.precipitation ?? 0) > 0) {
+          risk = 'Moderate';
+          riskEn = 'Active rainfall detected. Clear polybag drainage trenches and watch for bacterial canker splash.';
+          riskHi = 'बारिश दर्ज की गई। जल निकासी नालियां साफ रखें और कैंकर लक्षणों की निगरानी करें।';
+          riskMr = 'पाऊस सुरू आहे. निचरा चरी स्वच्छ ठेवा आणि पानांवरील कॅन्कर डागांची तपासणी करा.';
         }
 
         setWeather({

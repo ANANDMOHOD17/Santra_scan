@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { BookOpen, ArrowRight, Eye, Layers } from 'lucide-react';
 import orangeTreeImg from '../assets/orange_tree.png';
-import { TREE_ANATOMY_PARTS } from '../data/orangeBookData';
+import { TREE_ANATOMY_PARTS } from '../data/treeAnatomyData';
 
 export default function TreeAnatomy2D() {
   const { t, lang } = useLanguage();

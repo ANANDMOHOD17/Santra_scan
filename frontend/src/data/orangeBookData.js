@@ -1759,5 +1759,71 @@ Rule of Thumb:
     ],
     source_attribution: "ICAR-CCRI Post-Harvest Engineering Division",
     verified_date: "2026-03-18"
+  },
+  {
+    id: 26,
+    slug: "citrus-varieties-sapling-selection",
+    category: "Cultivation",
+    title_en: "Citrus Varieties & Certified Nursery Sapling Selection",
+    title_hi: "संतरा की किस्में एवं प्रमाणित नर्सरी पौधा चयन",
+    title_mr: "संत्र्याच्या वाण आणि प्रमाणित रोप निवड मार्गदर्शिका",
+    summary_en: "Compare Nagpur Mandarin (Katol Gold, Mudkhed Seedless), Mosambi, and Kagzi Lime, plus the 7-point checklist to select healthy grafted saplings.",
+    summary_hi: "नागपुर संतरा (काटोल गोल्ड, मुदखेड़ सीडलेस), मौसंबी और कागजी नींबू की तुलना तथा स्वस्थ पौधा चुनने के 7 नियम।",
+    summary_mr: "नागपूर संत्रा (काटोल गोल्ड, मुदखेड सीडलेस), मोसंबी व कागदी लिंबू वाणांची माहिती आणि रोपवाटिकेतून निरोगी कलम निवडण्याचे ७ निकष.",
+    content_en: `Selecting true-to-type, disease-free planting material determines orchard profitability for 15–20 years.
+
+1. Recommended Vidarbha Citrus Varieties:
+- Nagpur Mandarin (GI Variety): Loose rind, 10–12 segments, TSS 10–12° Brix; clones include Katol Gold and Mudkhed Seedless.
+- Mosambi (Sweet Orange): Nucellar Mosambi & Phule Mosambi for moderate-rainfall Marathwada/Vidarbha zones.
+- Acid Lime (Kagzi Nimboo): Sai Sharbati, Pramalini, and Phule Sharbati for high summer demand.
+
+2. 7-Point Nursery Sapling Selection Checklist:
+- Rootstock Preference: Choose Rangpur Lime for heavy black soils (Phytophthora tolerant); Jambhiri only for well-drained light soils.
+- Budding Height: Graft union must be strictly 15–20 cm (6–8 inches) above polybag soil collar.
+- Straight Taproot: Inspect sample roots; reject J-shaped or coiled taproots caused by shallow polybags.
+- Clean Union: Smooth healed bud scar with no gumming, cracking, or acute kink.
+- Vigour & Caliper: Pencil-thick scion stem (8–10 mm) at 10–12 months age with 35–45 cm height.
+- Foliage Health: Deep green leaves free from HLB blotchy mottle, canker halos, or leaf miner tunnels.
+- Screenhouse Origin: Prefer saplings raised under 40-mesh insect-proof screenhouses on raised benches.`,
+    content_hi: `बगीचे की 15-20 साल की सफलता स्वस्थ और प्रमाणित पौधे के चयन पर निर्भर करती है।
+
+1. विदर्भ के प्रमुख सिट्रस किस्में:
+- नागपुर संतरा (GI): काटोल गोल्ड और मुदखेड़ सीडलेस उन्नत किस्में।
+- मौसंबी: न्यूसेलर और फुले मौसंबी।
+- कागजी नींबू: साई शरबती, प्रमालिनी और फुले शरबती।
+
+2. नर्सरी से पौधा चुनने के 7 मुख्य मानक:
+- रूटस्टॉक: भारी काली मिट्टी के लिए रंगपुर लाइम सर्वोत्तम है।
+- कलमी ऊंचाई: जमीन से 15-20 सेमी ऊपर कलमी जोड़ होना चाहिए।
+- सीधी जड़: मुड़ी हुई (J-आकार) जड़ वाले पौधे न लें।
+- साफ जोड़: जोड़ पर गोंद या दरार न हो।
+- तने की मोटाई: 10-12 माह में पेंसिल के बराबर (8-10 मिमी) मोटाई।
+- स्वस्थ पत्तियां: पत्तियों पर कैंकर, लीफ माइनर या ग्रीनिंग के धब्बे न हों।
+- स्क्रीनहाउस पौधे: 40-मेश जाली घर और ऊंचे बेंच पर उगाए पौधे ही खरीदें।`,
+    content_mr: `संत्रा बागेचे १५ ते २० वर्षांचे उत्पादन हे रोपवाटिकेतून निवडलेल्या कलमाच्या गुणवत्तेवर अवलंबून असते.
+
+१. विदर्भातील प्रमुख संत्रा व लिंबूवर्गीय वाण:
+- नागपूर संत्रा (GI वाण): काटोल गोल्ड आणि मुदखेड सीडलेस (कमी बियांचा वाण).
+- मोसंबी: न्युसेलर मोसंबी आणि फुले मोसंबी.
+- कागदी लिंबू: साई शरबती, प्रमालिनी आणि फुले शरबती.
+
+२. रोप निवडताना तपासण्याचे ७ महत्त्वाचे निकष:
+- रूटस्टॉक निवड: भारी काळ्या जमिनीसाठी रंगपूर लाइम रूटस्टॉक निवडावा (डिंक्या रोगास प्रतिकारक्षम).
+- कलमी उंची: पॉलीबॅगमधील मातीपासून १५ ते २० सेमी उंचीवर डोळा भरलेला असावा.
+- सरळ सोटमूळ: पिशवीत मूळ वाकलेले (J-आकार) नसावे.
+- स्वच्छ सांधा: कलमी जोड गुळगुळीत असावा, डिंक किंवा भेगा नसाव्यात.
+- रोपाची जोमदार वाढ: १०-१२ महिन्यांत खोडाची जाडी पेन्सिलएवढी (८-१० मिमी) व उंची ३५-४५ सेमी असावी.
+- निरोगी पाने: कॅन्कर, नागअळी किंवा पिवळ्या मोझॅकची लक्षणे नसावीत.
+- स्क्रीनहाऊस रोपे: ४०-मेश कीटक प्रतिबंधक जाळीगृहात आणि मांडवावर वाढवलेली रोपेच खरेदी करा.`,
+    symptoms: ["Budding below 15 cm soil line", "J-curled taproot in small polybag", "Gummosis or kink at bud union"],
+    prevention: [
+      "Purchase only from ICAR-CCRI or State Horticulture accredited container nurseries",
+      "Verify batch tag and digital QR Plant Passport before transport"
+    ],
+    management: [
+      "Reject saplings with coiled taproots or weak bud unions at nursery gate"
+    ],
+    source_attribution: "ICAR-CCRI Nagpur & Dr. PDKV Akola Nursery Accreditation Standards",
+    verified_date: "2026-03-25"
   }
 ];

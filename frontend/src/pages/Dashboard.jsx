@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
-import { useRealtime } from '../context/RealtimeContext';
 import { getDemoDashboardData } from '../lib/demoStore';
 import WeatherCard from '../components/WeatherCard';
 import TreeAnatomy2D from '../components/TreeAnatomy2D';
@@ -9,7 +8,6 @@ import {
   ScanLine,
   Clock,
   ArrowRight,
-  Zap,
   BookOpen,
   ShieldCheck,
   Award,
@@ -17,23 +15,56 @@ import {
   CheckCircle2,
   QrCode,
   AlertCircle,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  BarChart3,
 } from 'lucide-react';
 
 import orangeTreeImg from '../assets/orange_tree.png';
 
 export default function Dashboard() {
   const { t } = useLanguage();
-  const { liveStats, realtimeScans, triggerLiveScan } = useRealtime();
   const navigate = useNavigate();
 
-  const [metrics, setMetrics] = useState(() => getDemoDashboardData().summary);
-  const [recentScans, setRecentScans] = useState(() => getDemoDashboardData().recent_scans);
+  const [dashData, setDashData] = useState(() => getDemoDashboardData());
+  const [verdictFilter, setVerdictFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 5;
 
   useEffect(() => {
-    const dash = getDemoDashboardData();
-    setMetrics(dash.summary);
-    setRecentScans(dash.recent_scans);
+    setDashData(getDemoDashboardData());
   }, []);
+
+  const metrics = dashData.summary;
+  const allScans = dashData.recent_scans || [];
+
+  const filteredScans = useMemo(() => {
+    return allScans.filter((s) => {
+      if (verdictFilter !== 'all' && s.verdict !== verdictFilter) return false;
+      if (searchTerm.trim()) {
+        const q = searchTerm.trim().toLowerCase();
+        return (
+          s.scan_uid?.toLowerCase().includes(q) ||
+          s.plant_uid?.toLowerCase().includes(q) ||
+          s.variety?.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [allScans, verdictFilter, searchTerm]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredScans.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedScans = filteredScans.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const totalForChart = Math.max(metrics.total_scans, 1);
+  const chartBars = [
+    { key: 'suitable', label: 'Healthy', count: metrics.suitable_count, color: '#14532D' },
+    { key: 'questionable', label: 'Needs Review', count: metrics.questionable_count, color: '#B45309' },
+    { key: 'reject', label: 'Reject / Unhealthy', count: metrics.reject_count, color: '#B91C1C' },
+  ];
 
   const howSteps = [
     { icon: Camera, title: t('hero.step1_title'), desc: t('hero.step1_desc') },
@@ -44,7 +75,7 @@ export default function Dashboard() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 space-y-7 pb-28">
-      {/* Section 2: Hero Section */}
+      {/* Hero Section */}
       <section className="bg-leaf text-white rounded-3xl p-6 sm:p-8 shadow-paper-lg border border-leaf-forest/40 relative overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center relative z-10">
           <div className="md:col-span-8 space-y-3.5">
@@ -118,7 +149,7 @@ export default function Dashboard() {
         <p className="leading-relaxed font-medium">{t('hero.disclaimer')}</p>
       </div>
 
-      {/* Trust & How It Works Section */}
+      {/* Trust & How It Works */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-4 paper-card p-5 space-y-3">
           <div className="flex items-center space-x-2">
@@ -163,109 +194,148 @@ export default function Dashboard() {
       {/* Live Agricultural Weather Component */}
       <WeatherCard />
 
-      {/* Demo Telemetry Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-2xl bg-chalk border border-ink/10 text-xs gap-2">
-        <div className="flex items-center space-x-2.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-leaf" />
-          <span className="font-bold text-ink">Demo Telemetry Feed:</span>
-          <span className="text-muted">
-            {liveStats.totalDelta > 0
-              ? `${liveStats.totalDelta} simulated demo events injected this session`
-              : 'Simulated nursery intake feed (labelled Demo — no live backend stream)'}
-          </span>
-        </div>
-
-        <div className="flex items-center space-x-3 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={triggerLiveScan}
-            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-orange hover:bg-orange-deep text-white font-bold text-xs flex items-center space-x-1 transition-colors"
-          >
-            <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>+1 Demo Scan</span>
-          </button>
-          <Link to="/analytics" className="text-xs font-bold text-orange-deep hover:underline py-2">
-            View Analytics →
-          </Link>
-        </div>
-      </div>
-
-      {/* KPI Stats Grid */}
+      {/* Stored KPI Stats Grid (Strictly Derived From Real Stored Records) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="paper-card p-4 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted font-medium">Total Scans</span>
-            {liveStats.totalDelta > 0 && (
-              <span className="text-[10px] font-bold text-leaf">+{liveStats.totalDelta} demo</span>
-            )}
-          </div>
+          <span className="text-xs text-muted font-medium">Total Stored Scans</span>
           <div className="font-serif font-bold text-2xl sm:text-3xl text-ink mt-1">
-            {(metrics?.total_scans ?? 0) + liveStats.totalDelta}
+            {metrics.total_scans}
           </div>
-          <span className="text-[11px] text-leaf font-semibold mt-1">Local Browser Store</span>
+          <span className="text-[11px] text-leaf font-semibold mt-1">Verified Stored Records</span>
         </div>
 
         <div className="paper-card p-4 flex flex-col justify-between bg-verdict-goodBg/45">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted font-medium">Suitable / Certified</span>
-            {liveStats.suitableDelta > 0 && (
-              <span className="text-[10px] font-bold text-leaf">+{liveStats.suitableDelta} demo</span>
-            )}
-          </div>
+          <span className="text-xs text-muted font-medium">Healthy vs Unhealthy</span>
           <div className="font-serif font-bold text-2xl sm:text-3xl text-leaf mt-1">
-            {(metrics?.suitable_count ?? 0) + liveStats.suitableDelta}
+            {metrics.suitable_count} <span className="text-base text-muted font-normal">/</span>{' '}
+            <span className="text-verdict-reject">{metrics.unhealthy_count}</span>
           </div>
-          <span className="text-[11px] text-leaf font-semibold mt-1">Issued Passports</span>
+          <span className="text-[11px] text-leaf font-semibold mt-1">
+            {metrics.passports_issued} Passports Issued
+          </span>
+        </div>
+
+        <div className="paper-card p-4 flex flex-col justify-between">
+          <span className="text-xs text-muted font-medium">Average Quality Score</span>
+          <div className="font-serif font-bold text-2xl sm:text-3xl text-ink mt-1">
+            {metrics.average_quality_score} <span className="text-sm text-muted font-normal">/ 100</span>
+          </div>
+          <span className="text-[11px] text-muted font-semibold mt-1">Across Stored Scans</span>
         </div>
 
         <div className="paper-card p-4 flex flex-col justify-between bg-verdict-checkBg/55">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted font-medium">Needs Review</span>
-            {liveStats.questionableDelta > 0 && (
-              <span className="text-[10px] font-bold text-orange-deep">+{liveStats.questionableDelta} demo</span>
-            )}
-          </div>
+          <span className="text-xs text-muted font-medium">Needs Review Queue</span>
           <div className="font-serif font-bold text-2xl sm:text-3xl text-verdict-check mt-1">
-            {(metrics?.pending_reviews ?? 0) + liveStats.questionableDelta}
+            {metrics.pending_reviews}
           </div>
           <Link to="/reviews" className="text-[11px] text-orange-deep font-bold mt-1 hover:underline">
             Review Queue →
           </Link>
         </div>
-
-        <div className="paper-card p-4 flex flex-col justify-between">
-          <span className="text-xs text-muted font-medium">Field Survival Rate</span>
-          <div className="font-serif font-bold text-2xl sm:text-3xl text-leaf mt-1">
-            {metrics?.field_survival_rate ?? 100}%
-          </div>
-          <span className="text-[11px] text-muted font-semibold mt-1">Demo Passport Log</span>
-        </div>
       </div>
 
-      {/* Recent Scans Strip */}
-      <div className="paper-card p-5 sm:p-6">
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-ink/10">
+      {/* Interactive Stored Quality Breakdown Chart */}
+      <section className="paper-card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center space-x-2">
-            <Clock className="w-5 h-5 text-orange-deep" aria-hidden="true" />
-            <h2 className="font-serif font-bold text-lg text-ink">Recent Scans</h2>
+            <BarChart3 className="w-5 h-5 text-leaf" aria-hidden="true" />
+            <h2 className="font-serif font-bold text-lg text-ink">
+              Sapling Quality Distribution
+            </h2>
           </div>
-          <Link to="/history" className="text-xs font-semibold text-orange-deep hover:underline flex items-center space-x-1">
-            <span>View All History</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          <Link to="/analytics" className="text-xs font-bold text-orange-deep hover:underline">
+            Full Analytics →
           </Link>
         </div>
 
+        <div className="space-y-3">
+          {chartBars.map((bar) => {
+            const pct = Math.round((bar.count / totalForChart) * 100);
+            const active = verdictFilter === bar.key;
+            return (
+              <button
+                key={bar.key}
+                type="button"
+                onClick={() => {
+                  setVerdictFilter(active ? 'all' : bar.key);
+                  setPage(1);
+                }}
+                className={`w-full text-left p-2.5 rounded-2xl border transition-colors ${
+                  active ? 'border-orange bg-orange/5' : 'border-transparent hover:bg-chalk/50'
+                }`}
+              >
+                <div className="flex justify-between text-xs font-semibold text-ink mb-1">
+                  <span>{bar.label}</span>
+                  <span>
+                    {bar.count} ({pct}%)
+                  </span>
+                </div>
+                <div className="w-full h-3 bg-chalk rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{ width: `${pct}%`, backgroundColor: bar.color }}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Filterable & Paginated Recent Scans / Reports */}
+      <section className="paper-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-ink/10">
+          <div className="flex items-center space-x-2">
+            <Clock className="w-5 h-5 text-orange-deep" aria-hidden="true" />
+            <h2 className="font-serif font-bold text-lg text-ink">Recent Scans &amp; Reports</h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-3" aria-hidden="true" />
+              <input
+                type="text"
+                aria-label="Filter recent scans"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search UID or variety..."
+                className="min-h-[38px] pl-8 pr-3 py-1.5 rounded-xl bg-chalk/70 border border-ink/15 text-xs text-ink"
+              />
+            </div>
+
+            {['all', 'suitable', 'questionable', 'reject'].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => {
+                  setVerdictFilter(st);
+                  setPage(1);
+                }}
+                className={`min-h-[36px] px-2.5 py-1 rounded-xl text-xs font-semibold capitalize border ${
+                  verdictFilter === st
+                    ? 'bg-leaf text-white border-leaf'
+                    : 'bg-surface text-ink border-ink/15 hover:bg-chalk'
+                }`}
+              >
+                {st === 'questionable' ? 'review' : st}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="space-y-2.5">
-          {[...realtimeScans, ...recentScans].slice(0, 6).length > 0 ? (
-            [...realtimeScans, ...recentScans].slice(0, 6).map((scan) => {
+          {pagedScans.length > 0 ? (
+            pagedScans.map((scan) => {
               const isGood = scan.verdict === 'suitable' || scan.verdict === 'healthy_looking';
               const isQuestionable = scan.verdict === 'questionable' || scan.verdict === 'warning_signs';
-              const isRealtime = realtimeScans.some((rs) => rs.id === scan.id);
               return (
                 <button
                   key={scan.scan_uid || scan.id}
                   type="button"
-                  onClick={() => (!isRealtime && scan.id ? navigate(`/scans/${scan.id}`) : navigate('/analytics'))}
+                  onClick={() => navigate(`/scans/${scan.id}`)}
                   className="w-full text-left p-3 rounded-2xl bg-surface hover:bg-chalk/60 border border-ink/10 flex items-center justify-between transition-colors"
                 >
                   <div className="flex items-center space-x-3">
@@ -281,16 +351,11 @@ export default function Dashboard() {
                       {isGood ? '✓' : isQuestionable ? '?' : '✕'}
                     </div>
                     <div>
-                      <div className="font-bold text-xs sm:text-sm text-ink flex items-center space-x-1.5">
-                        <span>{scan.scan_uid}</span>
-                        {isRealtime && (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-leaf text-white font-black tracking-wider uppercase">
-                            DEMO
-                          </span>
-                        )}
+                      <div className="font-bold text-xs sm:text-sm text-ink">
+                        {scan.scan_uid} <span className="text-muted font-normal">• {scan.plant_uid}</span>
                       </div>
                       <div className="text-[11px] text-muted">
-                        {scan.variety} • {scan.created_at}
+                        {scan.variety} • Quality {scan.quality_score}/100 • {scan.created_at}
                       </div>
                     </div>
                   </div>
@@ -313,12 +378,51 @@ export default function Dashboard() {
               );
             })
           ) : (
-            <div className="text-center py-6 text-xs text-muted">
-              No scans recorded yet. Tap &quot;{t('hero.start_scanning')}&quot; to begin.
+            <div className="text-center py-8 space-y-2 text-xs text-muted">
+              <p>No stored scans match this filter yet.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setVerdictFilter('all');
+                  setSearchTerm('');
+                }}
+                className="underline font-semibold text-orange-deep"
+              >
+                Clear filters
+              </button>
             </div>
           )}
         </div>
-      </div>
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between pt-2 text-xs">
+            <span className="text-muted">
+              Page {safePage} of {totalPages} ({filteredScans.length} records)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="min-h-[36px] px-3 py-1 rounded-xl border border-ink/15 bg-surface disabled:opacity-40 flex items-center gap-1"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Prev</span>
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="min-h-[36px] px-3 py-1 rounded-xl border border-ink/15 bg-surface disabled:opacity-40 flex items-center gap-1"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* 2D Interactive Tree Anatomy Section */}
       <TreeAnatomy2D />

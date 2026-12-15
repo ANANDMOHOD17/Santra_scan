@@ -14,6 +14,7 @@ import {
 } from '../lib/scanQueue';
 import CameraCapture from '../components/CameraCapture';
 import LiveAnalysisModal from '../components/LiveAnalysisModal';
+import VoiceReader from '../components/VoiceReader';
 import {
   ScanLine,
   TreePine,
@@ -255,10 +256,16 @@ export default function ScanPage() {
 
       {/* 4-Step Capture + Quality Gate */}
       <div className="paper-card p-5 sm:p-6">
-        <h2 className="font-serif font-bold text-lg text-ink mb-1 flex items-center space-x-2">
-          <span>{t('scan.capture_step')}</span>
-          <span className="text-xs font-normal text-muted">(Required 4 views)</span>
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <h2 className="font-serif font-bold text-lg text-ink flex items-center space-x-2">
+            <span>{t('scan.capture_step')}</span>
+            <span className="text-xs font-normal text-muted">(Required 4 views)</span>
+          </h2>
+          <VoiceReader
+            text={`${t('scan.capture_view_1')}: ${t('scan.capture_view_1_hint')}. ${t('scan.capture_view_2')}: ${t('scan.capture_view_2_hint')}. ${t('scan.capture_view_3')}: ${t('scan.capture_view_3_hint')}. ${t('scan.capture_view_4')}: ${t('scan.capture_view_4_hint')}.`}
+            label={t('verdict.voice_readout')}
+          />
+        </div>
         <p className="text-xs text-muted mb-4">
           Natural diffused daylight produces the clearest sharpness and color accuracy.
         </p>

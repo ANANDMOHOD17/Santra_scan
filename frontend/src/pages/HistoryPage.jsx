@@ -9,7 +9,9 @@ import {
   ArrowRight, 
   CheckCircle2, 
   AlertTriangle, 
-  XCircle
+  XCircle,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 
 export default function HistoryPage() {
@@ -21,10 +23,13 @@ export default function HistoryPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [modeFilter, setModeFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const pageSize = 6;
 
   const fetchScans = () => {
     setLoading(true);
     setScans(getDemoScans({ statusFilter, modeFilter, search: searchTerm }));
+    setPage(1);
     setLoading(false);
   };
 
@@ -127,7 +132,7 @@ export default function HistoryPage() {
         </div>
       ) : scans.length > 0 ? (
         <div className="space-y-3">
-          {scans.map((s) => {
+          {scans.slice((page - 1) * pageSize, page * pageSize).map((s) => {
             const isSuitable = s.overall_verdict === 'suitable' || s.overall_verdict === 'healthy_looking';
             const isQuestionable = s.overall_verdict === 'questionable' || s.overall_verdict === 'warning_signs';
 
@@ -135,13 +140,13 @@ export default function HistoryPage() {
               <div
                 key={s.id}
                 onClick={() => navigate(`/scans/${s.id}`)}
-                className="paper-card p-4 sm:p-5 border border-ink/10 hover:border-orange/50 cursor-pointer transition-all active:scale-[0.99] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="paper-card p-4 sm:p-5 border border-ink/10 hover:border-orange/50 cursor-pointer transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="flex items-start space-x-3.5">
                   <div className={`w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-base flex-shrink-0 ${
-                    isSuitable ? 'bg-[#E4F4E8] text-[#1F7A3D]' : isQuestionable ? 'bg-[#FFF1D6] text-[#A86A00]' : 'bg-[#FDE6E4] text-[#B3261E]'
+                    isSuitable ? 'bg-verdict-goodBg text-verdict-good' : isQuestionable ? 'bg-verdict-checkBg text-verdict-check' : 'bg-verdict-rejectBg text-verdict-reject'
                   }`}>
-                    {isSuitable ? <CheckCircle2 className="w-6 h-6" /> : isQuestionable ? <AlertTriangle className="w-6 h-6" /> : <XCircle className="w-6 h-6" />}
+                    {isSuitable ? <CheckCircle2 className="w-6 h-6" aria-hidden="true" /> : isQuestionable ? <AlertTriangle className="w-6 h-6" aria-hidden="true" /> : <XCircle className="w-6 h-6" aria-hidden="true" />}
                   </div>
 
                   <div>
@@ -150,6 +155,11 @@ export default function HistoryPage() {
                       <span className="text-[10px] uppercase font-bold bg-chalk px-2 py-0.5 rounded text-muted">
                         {s.scan_mode}
                       </span>
+                      {s.quality_score !== undefined && (
+                        <span className="text-[10px] font-bold bg-verdict-goodBg text-verdict-good px-2 py-0.5 rounded">
+                          Score {s.quality_score}/100
+                        </span>
+                      )}
                     </div>
 
                     <div className="text-xs text-muted mt-0.5">
@@ -167,7 +177,7 @@ export default function HistoryPage() {
                 <div className="flex items-center justify-between sm:justify-end space-x-4 border-t sm:border-t-0 pt-2 sm:pt-0 border-ink/10">
                   <div className="text-left sm:text-right">
                     <span className={`px-2.5 py-1 rounded-full text-xs font-bold inline-block ${
-                      isSuitable ? 'bg-[#E4F4E8] text-[#1F7A3D]' : isQuestionable ? 'bg-[#FFF1D6] text-[#A86A00]' : 'bg-[#FDE6E4] text-[#B3261E]'
+                      isSuitable ? 'bg-verdict-goodBg text-verdict-good' : isQuestionable ? 'bg-verdict-checkBg text-verdict-check' : 'bg-verdict-rejectBg text-verdict-reject'
                     }`}>
                       {s.overall_verdict.toUpperCase()} ({Math.round(s.confidence_score * 100)}%)
                     </span>
@@ -176,11 +186,39 @@ export default function HistoryPage() {
                     </div>
                   </div>
 
-                  <ArrowRight className="w-4 h-4 text-muted" />
+                  <ArrowRight className="w-4 h-4 text-muted" aria-hidden="true" />
                 </div>
               </div>
             );
           })}
+
+          {Math.ceil(scans.length / pageSize) > 1 && (
+            <div className="flex items-center justify-between pt-2 text-xs">
+              <span className="text-muted">
+                Page {page} of {Math.ceil(scans.length / pageSize)} ({scans.length} scans)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="min-h-[36px] px-3 py-1 rounded-xl border border-ink/15 bg-surface disabled:opacity-40 flex items-center gap-1"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Prev</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={page >= Math.ceil(scans.length / pageSize)}
+                  onClick={() => setPage((p) => p + 1)}
+                  className="min-h-[36px] px-3 py-1 rounded-xl border border-ink/15 bg-surface disabled:opacity-40 flex items-center gap-1"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="paper-card p-12 text-center space-y-3 border border-ink/10">
