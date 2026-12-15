@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { getDemoScans } from '../lib/demoStore';
@@ -26,16 +26,16 @@ export default function HistoryPage() {
   const [page, setPage] = useState(1);
   const pageSize = 6;
 
-  const fetchScans = () => {
+  const fetchScans = useCallback(() => {
     setLoading(true);
     setScans(getDemoScans({ statusFilter, modeFilter, search: searchTerm }));
     setPage(1);
     setLoading(false);
-  };
+  }, [statusFilter, modeFilter, searchTerm]);
 
   useEffect(() => {
     fetchScans();
-  }, [statusFilter, modeFilter]);
+  }, [fetchScans]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();

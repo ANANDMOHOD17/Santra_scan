@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import LanguageSwitcher from '../components/LanguageSwitcher';
@@ -461,7 +462,8 @@ export default function LoginPage({ onLoginSuccess }) {
           </form>
         )}
 
-        {/* 1-Tap Quick Demo Logins for Hackathon / Testing */}
+        {/* 1-Tap Quick Demo Logins (disabled when VITE_ENABLE_DEMO_AUTH === 'false') */}
+        {import.meta.env.VITE_ENABLE_DEMO_AUTH !== 'false' && (
         <div className="mt-6 pt-5 border-t border-ink/10">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted flex items-center space-x-1">
@@ -508,10 +510,17 @@ export default function LoginPage({ onLoginSuccess }) {
             </button>
           </div>
         </div>
+        )}
 
         {/* Footer Disclaimer */}
         <p className="text-[10px] text-muted text-center mt-5 italic">
-          GitHub Pages Frontend Demo Mode • Sessions stay in your browser • Team Build Bridge
+          {import.meta.env.VITE_ENABLE_DEMO_AUTH === 'false'
+            ? 'SantraScan Production • Team Build Bridge'
+            : 'GitHub Pages Frontend Demo Mode • Sessions stay in your browser • Team Build Bridge'}
+          {' • '}
+          <Link to="/privacy" className="underline hover:text-ink font-semibold not-italic">
+            Privacy &amp; Data Policy
+          </Link>
         </p>
       </div>
     </div>

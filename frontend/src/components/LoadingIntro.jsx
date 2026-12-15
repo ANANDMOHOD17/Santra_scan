@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { Scan, ShieldCheck, CheckCircle2, QrCode, ArrowRight } from 'lucide-react';
 
@@ -43,21 +43,22 @@ export default function LoadingIntro({ onComplete }) {
     },
   ];
 
-  const handleFinish = () => {
+  const slideCount = slides.length;
+  const handleFinish = useCallback(() => {
     localStorage.setItem('santrascan_visited', 'true');
     setIsExiting(true);
     setTimeout(() => {
       onComplete();
     }, prefersReducedMotion ? 50 : 250);
-  };
+  }, [onComplete, prefersReducedMotion]);
 
   // Under 2 seconds on repeat visits (1.2s), concise 2.2s on first visit
   useEffect(() => {
     const totalDuration = prefersReducedMotion ? 600 : isRepeatVisit ? 1200 : 2200;
-    const stepMs = Math.floor(totalDuration / slides.length);
+    const stepMs = Math.floor(totalDuration / slideCount);
 
     const slideTimer = setInterval(() => {
-      setCurrentSlide((prev) => (prev < slides.length - 1 ? prev + 1 : prev));
+      setCurrentSlide((prev) => (prev < slideCount - 1 ? prev + 1 : prev));
     }, stepMs);
 
     const exitTimer = setTimeout(() => {
@@ -68,7 +69,7 @@ export default function LoadingIntro({ onComplete }) {
       clearInterval(slideTimer);
       clearTimeout(exitTimer);
     };
-  }, []);
+  }, [handleFinish, isRepeatVisit, prefersReducedMotion, slideCount]);
 
   const slide = slides[currentSlide];
   const IconComponent = slide.icon;

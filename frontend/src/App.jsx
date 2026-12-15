@@ -10,6 +10,7 @@ import Navbar from './components/Navbar';
 import BottomNav from './components/BottomNav';
 import LoadingIntro from './components/LoadingIntro';
 import FirstVisitLanguageModal from './components/FirstVisitLanguageModal';
+import PwaInstallBanner from './components/PwaInstallBanner';
 
 // Route-level code splitting for faster 3G/4G loading
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -21,6 +22,7 @@ const ReviewerQueuePage = lazy(() => import('./pages/ReviewerQueuePage'));
 const OrangeBookPage = lazy(() => import('./pages/OrangeBookPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 
 function RouteLoader() {
@@ -104,7 +106,9 @@ function MainAppShell() {
   }
 
   const isPublicPassportView =
-    location.pathname.startsWith('/passport/') || location.pathname.startsWith('/verify/');
+    location.pathname.startsWith('/passport/') ||
+    location.pathname.startsWith('/verify/') ||
+    location.pathname === '/privacy';
 
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col selection:bg-orange/20 selection:text-ink">
@@ -132,6 +136,7 @@ function MainAppShell() {
                 <Route path="/orange-book" element={<OrangeBookPage />} />
                 <Route path="/analytics" element={<AnalyticsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/privacy" element={<PrivacyPolicyPage />} />
                 <Route path="/login" element={<LoginPage onLoginSuccess={() => navigate('/')} />} />
                 <Route path="*" element={<Dashboard />} />
               </Routes>
@@ -139,6 +144,7 @@ function MainAppShell() {
           </main>
 
           <BottomNav />
+          <PwaInstallBanner />
         </>
       )}
     </div>

@@ -1,90 +1,131 @@
-# SantraScan (संत्रा स्कॅन) 🍊
-### Orange Sapling Quality Assessment & Digital Knowledge Center — Build Bridge
+# SantraScan — Smart Orange Sapling Quality Assessment
 
-> **Nagpur RISE Agri Innovation Cohort**  
-> Trilingual (Marathi, Hindi, English) citrus nursery inspection showcase, digital Plant Passport preview, live Nagpur agricultural weather integration, and the ICAR-CCRI & Dr. PDKV Akola aligned Orange Book knowledge center.
+**SantraScan** is an offline-capable, trilingual (**English**, **हिंदी**, **मराठी**) web application and production backend blueprint built for citrus nurseries, horticulture officers, and orange growers in **Vidarbha, Maharashtra**.
 
-- **Live Website (GitHub Pages)**: https://anandmohod17.github.io/Santra_scan/
-- **GitHub Repository**: https://github.com/ANANDMOHOD17/Santra_scan
+- **Live Website (GitHub Pages):** [https://anandmohod17.github.io/Santra_scan/](https://anandmohod17.github.io/Santra_scan/)
+- **GitHub Repository:** [https://github.com/ANANDMOHOD17/Santra_scan](https://github.com/ANANDMOHOD17/Santra_scan)
 
 ---
 
 ## Key Features
-- **The Orange Book (संत्रा मार्गदर्शिका)**: 25 trilingual (English, Hindi, Marathi) citrus guides across 6 domains, an 8-item controlled disease & pest catalog, a 12-month Ambia & Mrig Bahar care calendar, and a 2D interactive citrus botanical anatomy explorer.
-- **Live Vidarbha Weather & Disease Risk**: Connects directly to the public Open-Meteo API for Nagpur temperature, humidity, rainfall, and wind speed with automatic Phytophthora/heat-stress advisories and regional baseline fallback.
-- **Guided 4-Angle Sapling Capture**: WebRTC device camera interface (with storage file upload fallback) for Whole Plant, Leaf Close-up, Graft Union, and Shoot views.
-- **Trilingual Voice Readout**: Browser Web Speech API readout (`mr-IN`, `hi-IN`, `en-IN`) for assessment summaries.
-- **Digital Plant Passport & Orchard Survival Log**: Viewable traceability certificate with WhatsApp sharing, print-ready layout, and browser-stored farmer survival feedback.
-- **Expert Review Queue & Live Nursery Telemetry**: Interactive review resolution and client-side telemetry feed demonstration.
+
+- **Design System & Accessibility:** Vidarbha agricultural palette (`#14532D` green, `#F97316` Nagpur orange, `#F8FAF5` paper), Light / Dark / high-contrast Outdoor Sunlight modes, Devanagari-ready typography, mobile bottom navigation, `>= 48px` touch targets, modal focus trapping, and reduced-motion support.
+- **Trilingual UI (EN / HI / MR):** First-visit language chooser modal plus navbar switcher, backed by automated i18n key-parity Vitest tests (`frontend/src/tests/i18n.test.js`).
+- **4-Angle Guided Sapling Screening:** Whole Plant, Leaf Close-Up, Graft Union, and New Shoot capture/upload with camera permission/no-camera fallbacks, client-side Canvas compression & automatic EXIF/GPS stripping (unless optional farmer consent is enabled), Laplacian blur/brightness/subject quality gate with trilingual retake tips, and deterministic HSV visual screening (`frontend/src/lib/visionEngine.js`).
+- **Honest AI State & Offline Sync Queue:** Never generates fake AI scores or random confidences. When no inference API is configured (`VITE_API_URL`), clearly labels browser-side screening as a transparent HSV heuristic aid, generates idempotent UUIDs (`client_submission_id`), and queues scans offline for sync.
+- **Disease Detection & Orange Book:** Separates visual screening observations from confirmed lab diagnoses (`"Screening aid. Confirm with an agriculture expert or lab."`), includes 26+ trilingual Orange Book guides (lazy-loaded), interactive Citrus Anatomy diagram, and 12-month Ambia/Mrig Bahar calendar.
+- **Dashboard, Voice Readout, PDF & QR Plant Passport:** Charts & KPIs computed from stored scans, browser speech synthesis (`mr-IN` / `hi-IN` / `en-IN`) with play/pause/stop and speed control, downloadable `jspdf` Scan & Passport PDFs, and real QR codes encoding `#/verify/:uid` read-only verification URLs.
+- **PWA Offline Shell:** Installable web app via `vite-plugin-pwa` Workbox precaching of the app shell, Orange Book, and translations.
+- **50k-User Scale Backend Blueprint (`infra/`):** Supabase Postgres schema with RLS & indexes, stateless Node API with Zod validation, Upstash Redis rate limiting (`429` + `Retry-After`) & 10-min taluka weather cache, Cloudflare Turnstile check, Prometheus/Grafana alerts, and `k6` load test suite.
 
 ---
 
-## Technology Stack
-- **Frontend**: React 18, React Router (`HashRouter`), Vite 5, Tailwind CSS 3, Lucide Icons
-- **Weather Data**: Open-Meteo Public Forecast API (with regional cached fallback)
-- **Browser APIs**: WebRTC `MediaDevices.getUserMedia`, Web Speech Synthesis (`speechSynthesis`), `localStorage`
-- **Hosting & CI/CD**: GitHub Pages deployed via GitHub Actions (`.github/workflows/deploy.yml`)
+## System Architecture
+
+```mermaid
+flowchart TD
+  User["Nursery Operator / Farmer (Android 3G/4G PWA)"] --> CF["Cloudflare WAF & Turnstile"]
+  CF --> GHP["GitHub Pages CDN (Static React/Vite + Orange Book)"]
+  CF --> API["Stateless Node API (infra/api/server.mjs)"]
+  User -->|"Browser Quality Gate + HSV Screening"| LocalQ["Offline Indexed/localStorage Queue"]
+  LocalQ -->|"Idempotent Sync (UUID)"| API
+  API -->|"Cache + Rate Limit + Queue"| Redis["Upstash Redis"]
+  API -->|"RLS + Connection Pool"| PG["Managed Postgres (Supabase)"]
+  API -->|"Direct Presigned PUT (200-400KB JPEG)"| R2["Object Storage (R2 / Supabase Storage)"]
+  API -->|"Shared 10-min Taluka Poller"| Meteo["Open-Meteo Weather API"]
+  Worker["Async Inference Worker + Realtime"] --> PG
+```
 
 ---
 
-## Project Structure
+## Repository Structure
+
 ```text
 Santra_scan/
-├── .github/workflows/
-│   └── deploy.yml                # Official GitHub Pages deployment workflow
+├── .github/workflows/deploy.yml         # Single CI/CD workflow (lint -> test -> build -> GitHub Pages)
+├── docs/RUNBOOK.md                      # Incident runbook & daily backup/restore drill
+├── infra/
+│   ├── api/server.mjs                   # Stateless API (Zod, Redis rate limit, weather cache, /health, /metrics)
+│   ├── load-tests/k6-santrascan.js      # k6 scripts (5k, 20k, 50k VUs, spike, 30m soak)
+│   ├── monitoring/alerts.yml            # Alert rules (error rate > 2%, backlog > 5m, DB CPU > 80%)
+│   └── supabase/migrations/001_init_schema.sql
 ├── frontend/
-│   ├── index.html                # Entry HTML with SEO & Open Graph metadata
-│   ├── package.json              # Frontend dependencies and Vite scripts
-│   ├── tailwind.config.js        # SantraScan theme palette and typography
-│   ├── vite.config.js            # Vite configuration (base: '/Santra_scan/')
-│   └── src/
-│       ├── assets/               # Bundled citrus botanical illustration
-│       ├── components/           # CameraCapture, VerdictCard, TreeAnatomy2D, WeatherCard, etc.
-│       ├── context/              # AuthContext, LanguageContext, RealtimeContext
-│       ├── data/                 # Trilingual Orange Book guides, diseases, anatomy & calendar
-│       ├── i18n/                 # en.json, hi.json, mr.json translations
-│       ├── lib/demoStore.js      # Browser localStorage demo state & seed records
-│       └── pages/                # Dashboard, ScanPage, ResultPage, OrangeBookPage, etc.
-├── package.json                  # Root workspace scripts (dev, build, preview)
+│   ├── public/                          # PWA icons, og-image.png (1200x630), robots.txt, sitemap.xml
+│   ├── src/
+│   │   ├── components/                  # Navbar, BottomNav, CameraCapture, VoiceReader, Modal, etc.
+│   │   ├── context/                     # AuthContext, LanguageContext, RealtimeContext, ThemeContext
+│   │   ├── data/                        # orangeBookData.js (lazy-loaded), treeAnatomyData.js
+│   │   ├── i18n/                        # en.json, hi.json, mr.json
+│   │   ├── lib/                         # visionEngine.js, scanQueue.js, pdfReport.js, demoStore.js
+│   │   ├── pages/                       # Dashboard, ScanPage, OrangeBookPage, PassportPage, PrivacyPolicyPage, etc.
+│   │   └── tests/                       # Vitest suite (i18n parity, visionEngine, demoStore, pdfReport)
+│   ├── eslint.config.js
+│   ├── package.json
+│   └── vite.config.js                   # base: '/Santra_scan/', VitePWA config
 └── README.md
 ```
 
 ---
 
-## Installation & Local Development
+## Honest Limitations (Current Static Deployment vs Production Backend)
 
-### Prerequisites
-- Node.js 18+ (Node 20 recommended)
-- npm
+| Capability | GitHub Pages Static Mode (Default) | Backend-Connected Mode (`VITE_API_URL` set) |
+| :--- | :--- | :--- |
+| Hosting | Static CDN (`github-pages`) | Static frontend + `infra/api/server.mjs` + Supabase |
+| Auth | Browser `localStorage` demo sessions | Supabase Auth + Postgres RLS (`VITE_ENABLE_DEMO_AUTH=false` hides quick demo logins) |
+| AI Screening | On-device photo quality gate + **HSV color heuristic** screening (labelled as screening aid) | Async worker / trained TensorFlow.js or ONNX / server CNN model required (not included yet) |
+| Data Persistence | Browser `localStorage` + offline sync queue | Managed Postgres (`scans`, `expert_reviews`, `plant_passports`, `survival_logs`) |
+| Weather Telemetry | Regional baseline + client Open-Meteo fallback | Shared server-side 10-minute taluka cache via `GET /api/v1/weather` |
 
-### Setup & Run
+---
+
+## Local Development
+
 ```bash
-git clone https://github.com/ANANDMOHOD17/Santra_scan.git
-cd Santra_scan
-
-npm install
 npm --prefix frontend install
-
-npm run dev
+npm --prefix frontend run dev
 ```
 
-### Production Build & Preview
+Run quality checks before committing:
+
 ```bash
+npm --prefix frontend run lint
+npm --prefix frontend test
 npm --prefix frontend run build
-npm run preview
+node --check infra/api/server.mjs
 ```
 
 ---
 
-## GitHub Pages Deployment
-This repository deploys exclusively to **GitHub Pages** using **GitHub Actions**:
-1. In GitHub, open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**.
-2. Every push to `main` (or manual run via **Actions → Deploy SantraScan to GitHub Pages → Run workflow**) builds `frontend/dist`, adds `.nojekyll`, and deploys to `https://anandmohod17.github.io/Santra_scan/`.
+## Deployment Instructions
+
+### 1. Frontend (GitHub Pages via GitHub Actions)
+
+1. In GitHub Repository **Settings -> Pages**, set **Source** to **GitHub Actions**.
+2. In GitHub Repository **Settings -> Environments -> `github-pages`**, ensure branch `main` is allowed to deploy.
+3. Push to `main` (or trigger **Actions -> Deploy SantraScan to GitHub Pages -> Run workflow**).
+
+### 2. Backend & Scale Services (Optional Production Activation)
+
+1. **Postgres (Supabase / Neon):** Apply `infra/supabase/migrations/001_init_schema.sql` and enable daily encrypted backups + Point-in-Time Recovery.
+2. **Redis (Upstash):** Provision a serverless Redis database for distributed `429` rate limiting and taluka weather caching.
+3. **API (`infra/api/server.mjs`):** Copy `infra/api/.env.example`, set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `CLOUDFLARE_TURNSTILE_SECRET`, then run `npm start` on Fly.io / Cloud Run / VPS behind Cloudflare WAF.
+4. **Frontend Env:** Build the frontend with `VITE_API_URL=https://api.your-domain.com` and `VITE_ENABLE_DEMO_AUTH=false` to switch out of browser demo mode.
 
 ---
 
-## Frontend-Only Demo Mode Limitations
-GitHub Pages hosts static client-side assets only and cannot run a Python/FastAPI backend or server database:
-- **No Server Database**: Demo accounts, scan previews, expert review updates, and farmer survival logs are stored locally in the user's browser (`localStorage`), not synced across devices.
-- **No Server-Side AI / OpenCV / Grad-CAM**: Camera photos are framed locally in the browser; server-side blur/color analysis, neural inference, and Grad-CAM image generation are not available in static hosting. Scan submissions generate a clearly labeled browser demo preview.
-- **Authentication**: Login and quick role switching operate against local browser demo profiles for demonstration purposes.
+## Monthly Cost Estimate (Managed Cloud)
+
+| Concurrency Tier | Static CDN + Cloudflare | Postgres (Supabase) | Redis (Upstash) | Stateless API / Workers | Object Storage (R2/S3) | Est. Monthly Total |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1,000 concurrent users** | \$0 (GitHub Pages + Cloudflare Free) | \$0–\$25 (Free/Pro) | \$0–\$10 | \$5–\$15 (1–2 containers) | \$0–\$2 | **~\$5 – \$52/mo** |
+| **10,000 concurrent users** | \$20 (Cloudflare Pro + Turnstile) | \$25–\$75 (Pro + Pooler) | \$20–\$40 | \$40–\$90 (autoscaled) | \$5–\$15 | **~\$110 – \$240/mo** |
+| **50,000 concurrent users** | \$200 (Cloudflare Business / Workers) | \$150–\$400 (High CPU + Read Replica + PITR) | \$80–\$180 | \$180–\$350 (multi-instance + inference workers) | \$25–\$60 | **~\$635 – \$1,190/mo** |
+
+*Note: Keeping routine photo quality checks and lightweight screening on-device dramatically lowers inference worker GPU/CPU spend.*
+
+---
+
+## Operations Runbook Summary
+
+If the site slows down or throws errors, check `GET /health`, `GET /ready`, and `GET /metrics`, inspect circuit-breaker logs (`circuit_opened`), verify Upstash Redis and Supabase PgBouncer pool health, and follow [docs/RUNBOOK.md](docs/RUNBOOK.md) for instant GitHub Actions rollback and monthly Postgres restore drills.

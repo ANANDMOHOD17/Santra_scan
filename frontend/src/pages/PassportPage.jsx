@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useLocation, Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { getDemoPassport, addDemoSurvivalLog } from '../lib/demoStore';
@@ -40,7 +40,7 @@ export default function PassportPage() {
 
   const verifyUrl = buildVerifyUrl(passport_uid);
 
-  const fetchPassport = () => {
+  const fetchPassport = useCallback(() => {
     const found = getDemoPassport(passport_uid);
     if (!found) {
       setError('Plant Passport not found.');
@@ -49,11 +49,11 @@ export default function PassportPage() {
       setError(null);
     }
     setLoading(false);
-  };
+  }, [passport_uid]);
 
   useEffect(() => {
     fetchPassport();
-  }, [passport_uid]);
+  }, [fetchPassport]);
 
   useEffect(() => {
     if (!passport_uid) return;

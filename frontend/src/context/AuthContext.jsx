@@ -98,8 +98,11 @@ export const AuthProvider = ({ children }) => {
     return { success: true, user: sessionUser };
   };
 
-  // 1-Click quick demo login
+  // 1-Click quick demo login (disabled when VITE_ENABLE_DEMO_AUTH === 'false')
   const quickSwitchRole = async (role) => {
+    if (import.meta.env.VITE_ENABLE_DEMO_AUTH === 'false') {
+      throw new Error('Demo quick login is disabled in production builds.');
+    }
     const matched = DEMO_ACCOUNTS.find((a) => a.role === role) || DEMO_ACCOUNTS[0];
     return persistSession(matched, `demo-session-${matched.role}-${Date.now()}`);
   };

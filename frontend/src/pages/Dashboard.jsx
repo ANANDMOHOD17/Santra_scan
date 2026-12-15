@@ -38,9 +38,9 @@ export default function Dashboard() {
   }, []);
 
   const metrics = dashData.summary;
-  const allScans = dashData.recent_scans || [];
 
   const filteredScans = useMemo(() => {
+    const allScans = dashData.recent_scans || [];
     return allScans.filter((s) => {
       if (verdictFilter !== 'all' && s.verdict !== verdictFilter) return false;
       if (searchTerm.trim()) {
@@ -53,7 +53,7 @@ export default function Dashboard() {
       }
       return true;
     });
-  }, [allScans, verdictFilter, searchTerm]);
+  }, [dashData.recent_scans, verdictFilter, searchTerm]);
 
   const totalPages = Math.max(1, Math.ceil(filteredScans.length / pageSize));
   const safePage = Math.min(page, totalPages);

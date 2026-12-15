@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { ALL_ARTICLES } from '../data/orangeBookData';
@@ -154,7 +154,7 @@ export default function SettingsPage() {
               <span>Demo Presentation Banner</span>
             </h3>
             <p className="text-xs text-muted max-w-md leading-relaxed">
-              When enabled, a prominent disclaimer banner is shown: <em>"DEMO DATA — NOT A REAL AI ASSESSMENT"</em>.
+              When enabled, a prominent disclaimer banner is shown: <em>&quot;DEMO DATA — NOT A REAL AI ASSESSMENT&quot;</em>.
             </p>
           </div>
 
@@ -223,6 +223,14 @@ export default function SettingsPage() {
         <p className="text-muted">
           <strong>Static Demo Disclaimer:</strong> This GitHub Pages deployment runs in frontend-only demo mode. Server-side OpenCV inspection, Grad-CAM generation, and central database storage are not active in static hosting.
         </p>
+        <div className="pt-2">
+          <Link
+            to="/privacy"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+          >
+            {t('privacy.title')} →
+          </Link>
+        </div>
       </div>
     </div>
   );

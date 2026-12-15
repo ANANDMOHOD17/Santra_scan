@@ -42,6 +42,7 @@ export default function ScanPage() {
   const [rootstock, setRootstock] = useState('Rangpur Lime');
   const [growthStage] = useState('Budded Sapling (10-12 months)');
   const [symptomsObserved, setSymptomsObserved] = useState('');
+  const [locationConsent, setLocationConsent] = useState(false);
 
   const [capturedBundle, setCapturedBundle] = useState(null);
   const [submissionUuid, setSubmissionUuid] = useState(() => generateClientUuid());
@@ -93,6 +94,7 @@ export default function ScanPage() {
         rootstock,
         growthStage,
         symptomsObserved,
+        locationConsent,
       };
 
       let screening = synthesizeFourAngleScreening(
@@ -112,6 +114,7 @@ export default function ScanPage() {
           formData.append('variety', variety);
           formData.append('rootstock', rootstock);
           formData.append('symptoms_observed', symptomsObserved);
+          formData.append('location_consent', String(locationConsent));
           Object.entries(capturedBundle.files).forEach(([k, file]) => {
             if (file) formData.append(k, file);
           });
@@ -354,6 +357,19 @@ export default function ScanPage() {
             className="w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-chalk/60 border border-ink/15 text-sm font-medium text-ink"
           />
         </div>
+
+        <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-chalk/50 border border-ink/10 cursor-pointer text-xs">
+          <input
+            type="checkbox"
+            checked={locationConsent}
+            onChange={(e) => setLocationConsent(e.target.checked)}
+            className="mt-0.5 w-4 h-4 accent-leaf rounded"
+          />
+          <div>
+            <div className="font-bold text-ink">{t('scan.location_consent_label')}</div>
+            <div className="text-muted">{t('scan.location_consent_desc')}</div>
+          </div>
+        </label>
 
         <div className="text-[11px] font-mono text-muted">
           Submission ID (Idempotent): {submissionUuid}

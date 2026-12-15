@@ -1,6 +1,7 @@
 # Dependencies
 node_modules/
 frontend/node_modules/
+infra/api/node_modules/
 .npm/
 
 # Build outputs
@@ -12,6 +13,7 @@ build/
 .env
 .env.local
 .env.*.local
+infra/api/.env
 
 # IDE & OS
 .vscode/

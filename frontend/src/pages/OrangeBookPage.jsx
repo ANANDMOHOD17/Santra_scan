@@ -452,7 +452,7 @@ export default function OrangeBookPage() {
               <BookOpen className="w-12 h-12 text-muted mx-auto" />
               <h3 className="font-serif font-bold text-lg text-ink">No Articles Found</h3>
               <p className="text-xs text-muted max-w-sm mx-auto">
-                No matching citrus guides found for your query. Try selecting 'All Sections' or reset the search term.
+                No matching citrus guides found for your query. Try selecting &apos;All Sections&apos; or reset the search term.
               </p>
               <button
                 onClick={() => {

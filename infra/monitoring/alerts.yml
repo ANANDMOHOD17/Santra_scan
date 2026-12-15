@@ -1,0 +1,39 @@
+# SantraScan SRE Alerting Rules (Prometheus / Grafana / BetterStack compatible)
+groups:
+  - name: santrascan_production_slo
+    rules:
+      - alert: SantraScanHighErrorRate
+        expr: (rate(errors_total[5m]) / clamp_min(rate(requests_total[5m]), 1)) > 0.02
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SantraScan API 5xx error rate exceeded 2%"
+          runbook: "docs/RUNBOOK.md#high-error-rate"
+
+      - alert: SantraScanQueueBacklogHigh
+        expr: scan_queue_oldest_age_seconds > 300
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Inference queue backlog exceeded 5 minutes"
+          runbook: "docs/RUNBOOK.md#queue-backlog"
+
+      - alert: SantraScanDatabaseCpuHigh
+        expr: supabase_db_cpu_utilization_percent > 80
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Managed Postgres CPU exceeded 80%"
+          runbook: "docs/RUNBOOK.md#database-saturation"
+
+      - alert: SantraScanHighReadLatency
+        expr: http_request_duration_ms{quantile="0.95",route="/api/v1/passports/*"} > 300
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Read path p95 latency exceeded 300ms SLO"
+          runbook: "docs/RUNBOOK.md#slow-reads"

@@ -111,7 +111,9 @@
     "retake_tip_blurry": "Photo looks blurry. Hold phone steady ~30 cm away and tap to focus.",
     "retake_tip_too_dark": "Too dark. Move sapling into bright diffused daylight.",
     "retake_tip_too_bright": "Overexposed glare. Avoid harsh direct midday sun.",
-    "retake_tip_subject_too_small": "Sapling looks too small or distant. Fill the framing guide."
+    "retake_tip_subject_too_small": "Sapling looks too small or distant. Fill the framing guide.",
+    "location_consent_label": "Optional: Include taluka-level outbreak location tag",
+    "location_consent_desc": "Camera EXIF & exact GPS coordinates are stripped on-device by default. Enable only with farmer consent."
   },
 
   "verdict": {
@@ -223,5 +225,9 @@
     "low": "Low Risk",
     "moderate": "Moderate Risk",
     "high": "High Risk"
+  },
+
+  "privacy": {
+    "title": "Privacy Policy & Data Governance"
   }
 }

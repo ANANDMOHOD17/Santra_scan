@@ -16,10 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  verify-and-build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -32,25 +29,45 @@ jobs:
           cache: 'npm'
           cache-dependency-path: 'frontend/package-lock.json'
 
-      - name: Install dependencies
-        run: |
-          cd frontend
-          npm ci
+      - name: Install frontend dependencies
+        run: npm --prefix frontend ci
+
+      - name: Lint frontend
+        run: npm --prefix frontend run lint
+
+      - name: Run unit tests (Vitest)
+        run: npm --prefix frontend test
+
+      - name: Check backend reference syntax
+        run: node --check infra/api/server.mjs
 
       - name: Build Vite App
         run: |
-          cd frontend
-          npm run build
-          touch dist/.nojekyll
+          npm --prefix frontend run build
+          test -f frontend/dist/index.html
+          test -f frontend/dist/manifest.webmanifest
+          touch frontend/dist/.nojekyll
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload artifact
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: './frontend/dist'
 
+  deploy:
+    needs: verify-and-build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Smoke test deployed Pages site
+        run: |
+          sleep 5
+          curl -fIsS "${{ steps.deployment.outputs.page_url }}" | head -n 5
