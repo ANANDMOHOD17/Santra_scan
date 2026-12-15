@@ -296,6 +296,43 @@ export default function OrangeBookPage() {
                         </ul>
                       </div>
                     )}
+
+                    {d.possible_causes && (
+                      <div className="pt-2">
+                        <div className="text-[10px] font-bold uppercase text-muted mb-1">
+                          {t('verdict.possible_causes')}:
+                        </div>
+                        <ul className="text-[11px] text-ink/85 space-y-0.5">
+                          {d.possible_causes.map((c, i) => (
+                            <li key={i}>• {c}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {d.when_to_consult_expert && (
+                      <div className="p-2.5 rounded-xl bg-verdict-checkBg/60 border border-verdict-check/20 text-[11px] text-ink">
+                        <strong>{t('verdict.when_to_consult')}:</strong> {d.when_to_consult_expert}
+                      </div>
+                    )}
+
+                    {d.related_article_slugs?.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {d.related_article_slugs.map((slug) => (
+                          <button
+                            key={slug}
+                            type="button"
+                            onClick={() => {
+                              setViewTab('articles');
+                              openFullArticle(slug);
+                            }}
+                            className="text-[11px] px-2.5 py-1 rounded-lg bg-chalk hover:bg-orange/15 border border-ink/10 font-semibold text-ink"
+                          >
+                            📖 {slug.replace(/-/g, ' ')}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="text-[10px] text-muted border-t border-ink/10 pt-2 flex items-center justify-between">

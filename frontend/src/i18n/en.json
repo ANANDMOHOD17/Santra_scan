@@ -93,8 +93,25 @@
     "retake": "Retake",
     "next_view": "Next Angle",
     "upload_fallback": "Choose image file from storage",
-    "start_analysis": "Submit for AI Quality Assessment",
-    "analyzing": "Analyzing images..."
+    "start_analysis": "Analyze Sapling",
+    "analyzing": "Running quality & visual screening...",
+    "remove_photo": "Remove",
+    "camera_permission_denied": "Camera permission denied. Allow camera access in browser settings or upload a photo from device storage.",
+    "camera_unavailable": "No camera detected on this device. Please select a photo from device storage.",
+    "ai_not_connected": "AI server backend not connected yet. Photos are checked locally for blur/lighting and screened using transparent HSV color heuristics (not a trained CNN).",
+    "offline_status": "You are offline. Scans are queued locally and will sync when back online.",
+    "offline_queued_count": "Queued scans awaiting sync",
+    "sync_now": "Sync Now",
+    "quality_passed": "Photo quality OK",
+    "quality_warning": "Retake recommended",
+    "quality_checking": "Checking photo quality...",
+    "blur_label": "Sharpness",
+    "brightness_label": "Brightness",
+    "subject_label": "Subject",
+    "retake_tip_blurry": "Photo looks blurry. Hold phone steady ~30 cm away and tap to focus.",
+    "retake_tip_too_dark": "Too dark. Move sapling into bright diffused daylight.",
+    "retake_tip_too_bright": "Overexposed glare. Avoid harsh direct midday sun.",
+    "retake_tip_subject_too_small": "Sapling looks too small or distant. Fill the framing guide."
   },
 
   "verdict": {
@@ -119,7 +136,21 @@
     "original_view": "Original Photograph",
     "voice_readout": "Listen to Verdict & Advice",
     "view_passport": "View QR Plant Passport",
-    "print_report": "Print / Download PDF"
+    "print_report": "Print / Download PDF",
+    "quality_score": "Overall Quality Score",
+    "why_title": "Why This Classification",
+    "per_angle_title": "Per-Angle Screening Breakdown",
+    "visual_observations": "Visual Observations (Screening Aid)",
+    "confirmed_diagnosis_title": "Confirmed Diagnosis Status",
+    "confirmed_diagnosis_note": "Not a confirmed laboratory diagnosis. Visual screening signals only.",
+    "screening_disclaimer_short": "Screening aid. Confirm with an agriculture expert or lab.",
+    "disease_section_title": "Candidate Conditions & Disease Guidance",
+    "possible_causes": "Possible Causes",
+    "when_to_consult": "When to Consult an Expert",
+    "related_guides": "Related Orange Book Guides",
+    "healthy_label": "Healthy",
+    "needs_review_label": "Needs Review",
+    "reject_label": "Reject"
   },
 
   "advisory": {

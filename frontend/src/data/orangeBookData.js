@@ -179,6 +179,13 @@ export const DEFAULT_DISEASES = [
       "fungicide": "Fosetyl-Al (Aliette) @ 2.5 g/L foliar spray or Metalaxyl-M drenching",
       "cultural": "Double-ring drip irrigation system"
     },
+    possible_causes: [
+      "Waterlogging near trunk collar in heavy clay Vertisol soil",
+      "Low bud-union height (< 15 cm above potting media)",
+      "Soil splash onto graft scar during monsoon or overhead watering"
+    ],
+    when_to_consult_expert: "Consult a plant pathologist or horticultural officer if dark amber gum oozing encircles more than 30% of the stem circumference or seedlings wilt rapidly.",
+    related_article_slugs: ["damping-off-phytophthora-nursery", "citrus-rootstock-scion-mechanics"],
     verified_source: "ICAR-Central Citrus Research Institute (CCRI), Nagpur"
   },
   {
@@ -207,6 +214,12 @@ export const DEFAULT_DISEASES = [
     treatment_details: {
       "quarantine": "Strict phytosanitary isolation; no chemical cure exists once inside xylem/phloem."
     },
+    possible_causes: [
+      "Infected budwood taken from uncertified mother trees",
+      "Transmission by Asian Citrus Psyllid (Diaphorina citri) feeding on tender flushes"
+    ],
+    when_to_consult_expert: "Consult ICAR-CCRI or District Horticulture Lab immediately for PCR indexing whenever asymmetric blotchy mottle or vein corking is suspected. Do not move saplings.",
+    related_article_slugs: ["citrus-greening-hlb", "asian-citrus-psyllid-vector"],
     verified_source: "National Citrus Quarantine Network & ICAR-CCRI"
   },
   {
@@ -233,6 +246,12 @@ export const DEFAULT_DISEASES = [
     treatment_details: {
       "bactericide": "Streptomycin sulphate 90% + Tetracycline 10% (100 ppm) + COC 50WP (2.5 g/L)"
     },
+    possible_causes: [
+      "Wind-driven monsoon rain splashing bacteria from infected leaves",
+      "Leaf miner larval tunnels creating open entry wounds in leaf epidermis"
+    ],
+    when_to_consult_expert: "Consult a horticulture officer if corky lesions appear on stems or >15% of nursery foliage is affected before monsoon dispatch.",
+    related_article_slugs: ["citrus-canker-xanthomonas", "citrus-leaf-miner"],
     verified_source: "Dr. PDKV Akola Citrus Research Station"
   },
   {
@@ -259,6 +278,12 @@ export const DEFAULT_DISEASES = [
     treatment_details: {
       "chemical": "Imidacloprid 17.8 SL (0.5 mL/L) or Dimethoate 30 EC (1.5 mL/L)"
     },
+    possible_causes: [
+      "Uncovered nursery beds during tender January or June vegetative flushes",
+      "Absence of yellow sticky traps or systemic flush protection"
+    ],
+    when_to_consult_expert: "Consult an entomologist or horticulture advisor if psyllid populations persist after flush sprays or HLB leaf mottling develops.",
+    related_article_slugs: ["asian-citrus-psyllid-vector", "citrus-greening-hlb"],
     verified_source: "ICAR-CCRI Entomology Division"
   },
   {
@@ -286,6 +311,12 @@ export const DEFAULT_DISEASES = [
       "organic": "NSKE 5% or Neem Oil 10,000 ppm",
       "chemical": "Spinosad 45 SC (0.3 mL/L)"
     },
+    possible_causes: [
+      "Un-synchronized tender flush growth triggered by late nitrogen fertilization",
+      "Moth egg-laying on soft newly emerged nursery leaves"
+    ],
+    when_to_consult_expert: "Consult an extension officer if leaf distortion co-occurs with yellow-halo corky spots (secondary bacterial canker risk).",
+    related_article_slugs: ["citrus-leaf-miner", "citrus-canker-xanthomonas"],
     verified_source: "ICAR-CCRI Integrated Pest Management Guide"
   },
   {
@@ -312,6 +343,12 @@ export const DEFAULT_DISEASES = [
     treatment_details: {
       "bait": "Poison bait: 200g jaggery + 10mL Malathion 50EC in 2L water hung in wide-mouthed bottles"
     },
+    possible_causes: [
+      "Wild host creepers (Gulwel / Tinospora cordifolia) growing within 2 km of orchards",
+      "Nocturnal moth feeding on ripening Ambia fruits"
+    ],
+    when_to_consult_expert: "Consult local Krishi Vigyan Kendra (KVK) if fruit drop exceeds 5% during September–October harvest.",
+    related_article_slugs: ["citrus-fruit-sucking-moth", "seasonal-calendar-nagpur"],
     verified_source: "ICAR-CCRI & PDKV Orchard Advisory"
   },
   {
@@ -338,6 +375,12 @@ export const DEFAULT_DISEASES = [
     treatment_details: {
       "foliar": "0.5% Zinc Sulphate + 0.25% Lime spray twice at 15-day intervals"
     },
+    possible_causes: [
+      "High soil pH (>7.8) and calcium carbonate fixation in Vidarbha black cotton soils",
+      "Excessive phosphorus application locking zinc availability"
+    ],
+    when_to_consult_expert: "Consult a soil scientist or KVK if interveinal yellowing does not improve 14 days after foliar zinc spray (to rule out HLB).",
+    related_article_slugs: ["zinc-iron-deficiency-citrus", "nagpur-mandarin-soil-climate"],
     verified_source: "ICAR-CCRI Nagpur Soil Health Advisory"
   },
   {
@@ -364,6 +407,12 @@ export const DEFAULT_DISEASES = [
     treatment_details: {
       "chelate": "Fe-EDDHA (soil drench) or Ferrous Sulphate 0.3% + Citric Acid 0.1% (foliar spray)"
     },
+    possible_causes: [
+      "Calcareous soil bicarbonate accumulation from over-irrigation or poor drainage",
+      "High potting mix pH restricting root iron uptake"
+    ],
+    when_to_consult_expert: "Consult a horticulture specialist if young flush leaves stay bleached ivory-white even after correcting drainage and applying chelated iron.",
+    related_article_slugs: ["zinc-iron-deficiency-citrus", "micro-drip-irrigation-fertigation"],
     verified_source: "Dr. PDKV Akola Micronutrient Package"
   }
 ];

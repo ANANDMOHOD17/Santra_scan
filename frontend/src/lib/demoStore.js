@@ -313,94 +313,130 @@ export function getDemoScanById(id) {
   return scans.find((s) => String(s.id) === String(id)) || null;
 }
 
-export function createDemoScanPreview(formValues) {
+export function saveScreenedScan(screeningResult, metadata, clientSubmissionId, syncStatus = 'local_only') {
   const scans = readStorage(STORAGE_KEYS.SCANS, INITIAL_SCANS);
-  const sym = (formValues.symptomsObserved || '').toLowerCase();
 
-  let verdict = 'suitable';
-  let confidence = 0.91;
-  let growth = 'Strong';
-  let leaf = 'Strong';
-  let graft = 'Strong';
-  let condition = 'Healthy Nursery Sapling (Demo Preview)';
-  let summaryEn = 'Demo preview completed. Sapling metadata shows standard nursery parameters.';
-  let summaryHi = 'डेमो पूर्वावलोकन पूर्ण। पौधे का विवरण सामान्य नर्सरी मानकों के अनुरूप है।';
-  let summaryMr = 'डेमो तपासणी पूर्ण. रोपाची माहिती नर्सरी निकषांनुसार योग्य आहे.';
-  let slugs = ['anatomy-graft-union', 'damping-off-phytophthora-nursery'];
-
-  if (sym.includes('canker') || sym.includes('gum') || sym.includes('damping') || sym.includes('greening') || sym.includes('loose')) {
-    verdict = 'reject';
-    confidence = 0.89;
-    leaf = 'Weak';
-    graft = sym.includes('loose') || sym.includes('graft') ? 'Weak' : 'OK';
-    growth = 'OK';
-    condition = 'Reported Severe Symptom Flagged (Demo Preview)';
-    summaryEn = 'Symptoms noted require quarantine isolation and laboratory verification.';
-    summaryHi = 'दर्ज लक्षणों के लिए पृथक्करण और प्रयोगशाला जांच आवश्यक है।';
-    summaryMr = 'नोंदवलेल्या लक्षणांसाठी रोप वेगळे ठेवून प्रयोगशाळेत तपासणी करणे आवश्यक आहे.';
-    slugs = ['damping-off-phytophthora-nursery', 'citrus-canker-xanthomonas'];
-  } else if (sym.includes('yellow') || sym.includes('pale') || sym.includes('curl') || sym.includes('spot')) {
-    verdict = 'questionable';
-    confidence = 0.77;
-    leaf = 'OK';
-    condition = 'Possible Micronutrient / Foliar Stress (Demo Preview)';
-    summaryEn = 'Queued for horticultural expert review based on reported symptoms.';
-    summaryHi = 'दर्ज लक्षणों के आधार पर विशेषज्ञ समीक्षा के लिए कतारबद्ध।';
-    summaryMr = 'लक्षणांनुसार तज्ज्ञांच्या तपासणीसाठी रांगेत ठेवले आहे.';
-    slugs = ['zinc-iron-deficiency-citrus', 'micro-drip-irrigation-fertigation'];
+  // Idempotent guard: never create duplicate records for the same clientSubmissionId
+  if (clientSubmissionId) {
+    const existing = scans.find((s) => s.clientSubmissionId === clientSubmissionId);
+    if (existing) return existing;
   }
 
+  const verdictMap = {
+    healthy: 'suitable',
+    needs_review: 'questionable',
+    reject: 'reject',
+  };
+  const mappedVerdict = verdictMap[screeningResult.verdict] || 'questionable';
+  const lowConfidence = screeningResult.confidence < 0.72;
+  const routesToReview = mappedVerdict === 'questionable' || lowConfidence;
+  const finalVerdict = routesToReview && mappedVerdict === 'suitable' ? 'questionable' : mappedVerdict;
+
   const nextId = scans.reduce((max, s) => Math.max(max, Number(s.id) || 0), 0) + 1;
-  const passportUid = verdict === 'suitable' ? `PSP-DEMO-${String(nextId).padStart(4, '0')}` : null;
+  const passportUid =
+    finalVerdict === 'suitable' && !routesToReview
+      ? `PSP-SCR-${String(nextId).padStart(4, '0')}`
+      : null;
+
+  const isServerAi = screeningResult.analysisMethod === 'server_ai';
+  const primaryCondition =
+    screeningResult.matchedDiseaseCodes.length > 0
+      ? `Visual Signals Match: ${screeningResult.matchedDiseaseCodes.join(', ')} (Screening Aid)`
+      : finalVerdict === 'suitable'
+      ? 'Healthy Foliage & Framing Signals (Visual Screening)'
+      : 'Borderline Image Quality or Low Canopy Signal (Needs Review)';
+
   const newScan = {
     id: nextId,
-    scan_uid: `SCN-DEMO-${String(nextId).padStart(4, '0')}`,
-    plant_uid: formValues.plantUid,
-    batch_code: formValues.batchCode,
-    nursery_name: 'Hatla Containerized Citrus Nursery (Demo)',
-    scan_mode: formValues.scanMode,
-    growth_stage: formValues.growthStage || 'Budded Sapling',
-    variety: formValues.variety,
-    rootstock: formValues.rootstock,
-    symptoms_observed: formValues.symptomsObserved || 'No symptoms entered',
-    overall_verdict: verdict,
-    confidence_score: confidence,
-    growth_score: growth,
-    leaf_score: leaf,
-    graft_score: graft,
-    primary_condition: condition,
-    status: verdict === 'questionable' ? 'pending_review' : 'completed',
+    clientSubmissionId,
+    syncStatus,
+    analysisMethod: screeningResult.analysisMethod,
+    scan_uid: `SCN-${new Date().getFullYear()}-${String(nextId).padStart(4, '0')}`,
+    plant_uid: metadata.plantUid,
+    batch_code: metadata.batchCode,
+    nursery_name: metadata.nurseryName || 'Hatla Containerized Citrus Nursery',
+    scan_mode: metadata.scanMode,
+    growth_stage: metadata.growthStage || 'Budded Sapling',
+    variety: metadata.variety,
+    rootstock: metadata.rootstock,
+    symptoms_observed: metadata.symptomsObserved || 'None reported',
+    overall_verdict: finalVerdict,
+    quality_score: screeningResult.qualityScore,
+    confidence_score: screeningResult.confidence,
+    growth_score: screeningResult.growthScore,
+    leaf_score: screeningResult.leafScore,
+    graft_score: screeningResult.graftScore,
+    primary_condition: primaryCondition,
+    matched_disease_codes: screeningResult.matchedDiseaseCodes,
+    visual_observations: screeningResult.visualObservations,
+    why_explanation: screeningResult.whyExplanation,
+    per_angle_results: screeningResult.perAngle,
+    status: routesToReview ? 'pending_review' : 'completed',
     passport_uid: passportUid,
     created_at: new Date().toISOString(),
-    images: [],
+    images: (screeningResult.perAngle || [])
+      .filter((a) => a.previewDataUrl)
+      .map((a) => ({
+        view_type: a.view,
+        file_path: a.previewDataUrl,
+        heatmap_path: a.overlayDataUrl || a.previewDataUrl,
+        blur_score: a.blurVariance,
+        quality_passed: a.passed,
+      })),
     recovery_advisory: {
-      summary_en: summaryEn,
-      summary_hi: summaryHi,
-      summary_mr: summaryMr,
-      immediate_actions: [
-        {
-          title_en: 'Static Demo Notice',
-          title_hi: 'स्टैटिक डेमो सूचना',
-          title_mr: 'स्टॅटिक डेमो सूचना',
-          description_en:
-            'Real OpenCV blur/color analysis and Grad-CAM heatmaps require a connected backend server. This record is stored in browser localStorage.',
-          description_hi:
-            'वास्तविक OpenCV और Grad-CAM विश्लेषण के लिए बैकएंड सर्वर आवश्यक है। यह रिकॉर्ड आपके ब्राउज़र में सहेजा गया है।',
-          description_mr:
-            'प्रत्यक्ष OpenCV आणि Grad-CAM विश्लेषणासाठी बॅकएंड सर्व्हर आवश्यक आहे. ही नोंद तुमच्या ब्राउझरमध्ये जतन केली आहे.',
-          urgency: 'immediate',
-        },
-      ],
+      summary_en: isServerAi
+        ? 'AI server assessment completed. Review visual observations and consult an expert for statutory confirmation.'
+        : 'Client-side HSV visual screening completed (AI backend not connected yet). Review measured color/blur signals and consult an agricultural officer for confirmation.',
+      summary_hi: isServerAi
+        ? 'सर्वर AI मूल्यांकन पूर्ण। दृश्य संकेतों की समीक्षा करें और विशेषज्ञ से पुष्टि कराएं।'
+        : 'ब्राउज़र HSV विजुअल स्क्रीनिंग पूर्ण (AI बैकएंड अभी जुड़ा नहीं है)। मापे गए संकेतों की समीक्षा करें और कृषि विशेषज्ञ से पुष्टि कराएं।',
+      summary_mr: isServerAi
+        ? 'सर्व्हर AI तपासणी पूर्ण. निरीक्षणांची पडताळणी करा आणि कृषी तज्ज्ञांचा सल्ला घ्या.'
+        : 'ब्राउझर HSV प्राथमिक तपासणी पूर्ण (AI बॅकएंड अद्याप जोडलेला नाही). मोजलेल्या संकेतांची पाहणी करा आणि कृषी तज्ज्ञांकडून खात्री करा.',
+      immediate_actions: routesToReview
+        ? [
+            {
+              title_en: 'Routed to Expert Review Queue',
+              title_hi: 'विशेषज्ञ समीक्षा कतार में भेजा गया',
+              title_mr: 'तज्ज्ञ तपासणी रांगेत पाठवले',
+              description_en:
+                'Borderline quality or visual anomaly signals detected. Keep sapling segregated until reviewed.',
+              description_hi: 'सीमांत गुणवत्ता या संदिग्ध लक्षण मिले। समीक्षा तक पौधे को अलग रखें।',
+              description_mr: 'मध्यम गुणवत्ता किंवा संशयास्पद लक्षणे आढळली. तज्ज्ञांच्या तपासणीपर्यंत रोप वेगळे ठेवा.',
+              urgency: 'immediate',
+            },
+          ]
+        : [
+            {
+              title_en: 'Standard Nursery Hygiene',
+              title_hi: 'मानक नर्सरी स्वच्छता',
+              title_mr: 'मानक रोपवाटिका स्वच्छता',
+              description_en: 'Maintain raised benches, clean drip scheduling, and periodic scouting.',
+              description_hi: 'ऊंचे बेंच और संतुलित सिंचाई बनाए रखें।',
+              description_mr: 'उंच मांडव व संतुलित पाणी व्यवस्थापन ठेवा.',
+              urgency: 'seasonal',
+            },
+          ],
       prevention_measures: [
-        'Follow ICAR-CCRI nursery sanitation and raised-bench protocols.',
+        'Keep polybags on raised gravel or wire-mesh benches to prevent soil-borne Phytophthora splash.',
+        'Disinfect grafting tools with 70% ethanol between saplings.',
       ],
-      recommended_reading_slugs: slugs,
-      disclaimer: 'GitHub Pages Static Demo Preview — Not a live server AI assessment.',
+      recommended_reading_slugs:
+        screeningResult.matchedDiseaseCodes.length > 0
+          ? ['damping-off-phytophthora-nursery', 'citrus-canker-xanthomonas', 'zinc-iron-deficiency-citrus']
+          : ['anatomy-graft-union', 'damping-off-phytophthora-nursery'],
+      disclaimer: 'Screening aid. Confirm with an agriculture expert or lab.',
     },
     weather_snapshot: null,
   };
 
-  writeStorage(STORAGE_KEYS.SCANS, [newScan, ...scans]);
+  try {
+    writeStorage(STORAGE_KEYS.SCANS, [newScan, ...scans]);
+  } catch {
+    // If localStorage quota is tight because of thumbnails, retry storing without embedded data URLs
+    const compactScan = { ...newScan, images: [], per_angle_results: (newScan.per_angle_results || []).map(({ previewDataUrl: _p, overlayDataUrl: _o, ...rest }) => rest) };
+    writeStorage(STORAGE_KEYS.SCANS, [compactScan, ...scans]);
+  }
 
   if (passportUid) {
     const passports = readStorage(STORAGE_KEYS.PASSPORTS, INITIAL_PASSPORTS);
@@ -412,18 +448,17 @@ export function createDemoScanPreview(formValues) {
       batch_code: newScan.batch_code,
       variety: newScan.variety,
       rootstock: newScan.rootstock,
-      verdict: 'suitable',
-      review_status: 'Demo Session Preview',
+      verdict: finalVerdict,
+      review_status: isServerAi ? 'AI Screened' : 'Browser Visual Screening (Unverified)',
       issue_date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-      verification_hash: `DEMO${String(nextId).padStart(4, '0')}CCRI2026`,
+      verification_hash: (clientSubmissionId || String(nextId)).replace(/-/g, '').slice(0, 16).toUpperCase(),
       survival_status: 'alive',
-      growth_score: growth,
-      leaf_score: leaf,
-      graft_score: graft,
-      primary_condition: condition,
+      growth_score: newScan.growth_score,
+      leaf_score: newScan.leaf_score,
+      graft_score: newScan.graft_score,
+      primary_condition: newScan.primary_condition,
       survival_logs: [],
-      disclaimer:
-        'SantraScan Static Demo Passport — Stored locally in your browser for demonstration.',
+      disclaimer: 'Screening aid. Confirm with an agriculture expert or lab.',
     };
     writeStorage(STORAGE_KEYS.PASSPORTS, passports);
   }

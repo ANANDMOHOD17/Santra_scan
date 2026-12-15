@@ -2,13 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { getDemoReviewQueue } from '../lib/demoStore';
-import { 
-  Home, 
-  ScanLine, 
-  Clock, 
-  ClipboardList, 
-  BookOpen, 
-  BarChart3 
+import {
+  Home,
+  ScanLine,
+  Clock,
+  ClipboardList,
+  BookOpen,
+  BarChart3,
 } from 'lucide-react';
 
 export default function BottomNav() {
@@ -26,11 +26,11 @@ export default function BottomNav() {
     { to: '/scan', label: t('nav.scan'), icon: ScanLine, isPrimary: true },
     { to: '/reviews', label: t('nav.reviews'), icon: ClipboardList, badge: pendingCount },
     { to: '/orange-book', label: t('nav.orange_book'), icon: BookOpen },
-    { to: '/analytics', label: t('nav.analytics'), icon: BarChart3 }
+    { to: '/analytics', label: t('nav.analytics'), icon: BarChart3 },
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 p-2 sm:p-3 pointer-events-none no-print">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 p-2 sm:p-3 pointer-events-none no-print" aria-label="Bottom navigation">
       <div className="max-w-xl mx-auto pointer-events-auto liquid-glass rounded-3xl p-1.5 shadow-glass border border-ink/15 flex items-center justify-around">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -40,14 +40,14 @@ export default function BottomNav() {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `relative -top-3 w-14 h-14 rounded-2xl flex flex-col items-center justify-center transition-transform active:scale-95 shadow-paper-lg ${
+                  `relative -top-3 min-w-[56px] min-h-[56px] w-14 h-14 rounded-2xl flex flex-col items-center justify-center transition-colors shadow-paper-lg ${
                     isActive
-                      ? 'bg-orange-deep text-white scale-105'
+                      ? 'bg-orange-deep text-white'
                       : 'bg-leaf text-white hover:bg-leaf-forest'
                   }`
                 }
               >
-                <Icon className="w-7 h-7" />
+                <Icon className="w-6 h-6" aria-hidden="true" />
                 <span className="text-[9px] font-bold mt-0.5 tracking-tight uppercase">Scan</span>
               </NavLink>
             );
@@ -66,9 +66,9 @@ export default function BottomNav() {
               }
             >
               <div className="relative">
-                <Icon className="w-5 h-5" />
+                <Icon className="w-5 h-5" aria-hidden="true" />
                 {item.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2 bg-verdict-reject text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-pulse">
+                  <span className="absolute -top-1.5 -right-2 bg-verdict-reject text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
                     {item.badge}
                   </span>
                 )}
