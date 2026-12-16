@@ -69,13 +69,13 @@ Santra_scan/
 
 ## Honest Limitations (Current Static Deployment vs Production Backend)
 
-| Capability | GitHub Pages Static Mode (Default) | Backend-Connected Mode (`VITE_API_URL` set) |
-| :--- | :--- | :--- |
-| Hosting | Static CDN (`github-pages`) | Static frontend + `infra/api/server.mjs` + Supabase |
-| Auth | Browser `localStorage` demo sessions | Supabase Auth + Postgres RLS (`VITE_ENABLE_DEMO_AUTH=false` hides quick demo logins) |
-| AI Screening | On-device photo quality gate + **HSV color heuristic** screening (labelled as screening aid) | Async worker / trained TensorFlow.js or ONNX / server CNN model required (not included yet) |
-| Data Persistence | Browser `localStorage` + offline sync queue | Managed Postgres (`scans`, `expert_reviews`, `plant_passports`, `survival_logs`) |
-| Weather Telemetry | Regional baseline + client Open-Meteo fallback | Shared server-side 10-minute taluka cache via `GET /api/v1/weather` |
+| Capability        | GitHub Pages Static Mode (Default)                                                           | Backend-Connected Mode (`VITE_API_URL` set)                                                 |
+| :---------------- | :------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| Hosting           | Static CDN (`github-pages`)                                                                  | Static frontend + `infra/api/server.mjs` + Supabase                                         |
+| Auth              | Browser `localStorage` demo sessions                                                         | Supabase Auth + Postgres RLS (`VITE_ENABLE_DEMO_AUTH=false` hides quick demo logins)        |
+| AI Screening      | On-device photo quality gate + **HSV color heuristic** screening (labelled as screening aid) | Async worker / trained TensorFlow.js or ONNX / server CNN model required (not included yet) |
+| Data Persistence  | Browser `localStorage` + offline sync queue                                                  | Managed Postgres (`scans`, `expert_reviews`, `plant_passports`, `survival_logs`)            |
+| Weather Telemetry | Regional baseline + client Open-Meteo fallback                                               | Shared server-side 10-minute taluka cache via `GET /api/v1/weather`                         |
 
 ---
 
@@ -116,13 +116,13 @@ node --check infra/api/server.mjs
 
 ## Monthly Cost Estimate (Managed Cloud)
 
-| Concurrency Tier | Static CDN + Cloudflare | Postgres (Supabase) | Redis (Upstash) | Stateless API / Workers | Object Storage (R2/S3) | Est. Monthly Total |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1,000 concurrent users** | \$0 (GitHub Pages + Cloudflare Free) | \$0–\$25 (Free/Pro) | \$0–\$10 | \$5–\$15 (1–2 containers) | \$0–\$2 | **~\$5 – \$52/mo** |
-| **10,000 concurrent users** | \$20 (Cloudflare Pro + Turnstile) | \$25–\$75 (Pro + Pooler) | \$20–\$40 | \$40–\$90 (autoscaled) | \$5–\$15 | **~\$110 – \$240/mo** |
-| **50,000 concurrent users** | \$200 (Cloudflare Business / Workers) | \$150–\$400 (High CPU + Read Replica + PITR) | \$80–\$180 | \$180–\$350 (multi-instance + inference workers) | \$25–\$60 | **~\$635 – \$1,190/mo** |
+| Concurrency Tier            | Static CDN + Cloudflare               | Postgres (Supabase)                          | Redis (Upstash) | Stateless API / Workers                          | Object Storage (R2/S3) | Est. Monthly Total      |
+| :-------------------------- | :------------------------------------ | :------------------------------------------- | :-------------- | :----------------------------------------------- | :--------------------- | :---------------------- |
+| **1,000 concurrent users**  | \$0 (GitHub Pages + Cloudflare Free)  | \$0–\$25 (Free/Pro)                          | \$0–\$10        | \$5–\$15 (1–2 containers)                        | \$0–\$2                | **~\$5 – \$52/mo**      |
+| **10,000 concurrent users** | \$20 (Cloudflare Pro + Turnstile)     | \$25–\$75 (Pro + Pooler)                     | \$20–\$40       | \$40–\$90 (autoscaled)                           | \$5–\$15               | **~\$110 – \$240/mo**   |
+| **50,000 concurrent users** | \$200 (Cloudflare Business / Workers) | \$150–\$400 (High CPU + Read Replica + PITR) | \$80–\$180      | \$180–\$350 (multi-instance + inference workers) | \$25–\$60              | **~\$635 – \$1,190/mo** |
 
-*Note: Keeping routine photo quality checks and lightweight screening on-device dramatically lowers inference worker GPU/CPU spend.*
+_Note: Keeping routine photo quality checks and lightweight screening on-device dramatically lowers inference worker GPU/CPU spend._
 
 ---
 
